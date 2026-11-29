@@ -96,10 +96,10 @@ function formatearHora(valor) {
 
 async function cargarUsuarios() {
  const actor=await window.secUsuarioAdministracionLista;if(!actor)return;document.querySelectorAll('[name=sectores-alta]').forEach(i=>i.disabled=!actor.sectores.includes(i.value));
-  const usuarios = await fetch(`${API}/usuarios/administracion`,{headers:headersUsuariosSEC()}).then(r => r.json());
+  const usuarios = await fetch(`${API}/usuarios/administracion?origen=comercial`,{headers:headersUsuariosSEC()}).then(r => r.json());
 
   document.getElementById("tablaUsuarios").innerHTML =
-    usuarios.map(u => `
+    usuarios.filter(u => !['CONDUCTOR','CHOFER'].includes(String(u.rol||'').trim().toUpperCase())).map(u => `
       <tr>
         <td><input id="nombre-${u.id}" value="${esc(u.nombre)}"></td>
         <td><input id="apellido-${u.id}" value="${esc(u.apellido)}"></td>
@@ -111,7 +111,6 @@ async function cargarUsuarios() {
   <option value="TRADE_MARKETING" ${u.rol === "TRADE_MARKETING" ? "selected" : ""}>TRADE MARKETING</option>
   <option value="SUPERVISOR" ${u.rol === "SUPERVISOR" ? "selected" : ""}>SUPERVISOR</option>
   <option value="ADMIN" ${u.rol === "ADMIN" ? "selected" : ""}>ADMIN</option>
-<option value="CONDUCTOR" ${u.rol === "CONDUCTOR" ? "selected" : ""}>CONDUCTOR</option>
 <option value="MECANICO" ${u.rol === "MECANICO" ? "selected" : ""}>MECÁNICO</option>
 <option value="OPERADOR" ${u.rol === "OPERADOR" ? "selected" : ""}>OPERADOR</option>
 </select>

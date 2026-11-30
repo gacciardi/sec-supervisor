@@ -57,7 +57,7 @@ async function leerHojas(){
  try{const f=new FormData();f.append('archivo',archivo);const r=await fetch(API+'/clientes/importar-excel/hojas',{method:'POST',body:f}),d=await r.json();if(archivo!==document.getElementById('archivoExcel').files[0])return;if(!r.ok)throw Error(d.error||'No se pudieron leer las hojas.');hojasDisponibles=d.hojas;selector.replaceChildren(new Option('Elegí una hoja',''),...d.hojas.map(h=>new Option(h.nombre,h.nombre)));selector.disabled=false;resultado.textContent='Archivo leído. Todavía no se guardó ningún dato.';if(d.hojas.length===1){selector.value=d.hojas[0].nombre;mostrarHoja();}}
  catch(e){resultado.textContent=e.message;}
 }
-function mostrarHoja(){const h=hojasDisponibles.find(h=>h.nombre===document.getElementById('hojaExcel').value);document.getElementById('confirmarImportacion').checked=false;document.getElementById('botonImportar').disabled=!h;document.getElementById('resumenHoja').textContent=h?'Hoja '+h.nombre+': '+h.filas+' filas, '+h.clientes+' clientes y '+h.ejecucion_mk.length+' clientes MK de Ejecución.':'';}
+function mostrarHoja(){const h=hojasDisponibles.find(h=>h.nombre===document.getElementById('hojaExcel').value);document.getElementById('confirmarImportacion').checked=false;document.getElementById('botonImportar').disabled=!h;document.getElementById('resumenHoja').textContent=h?'Hoja '+h.nombre+': '+(h.filas_origen??h.filas)+' filas originales; '+h.filas+' asignaciones a procesar ('+(h.filas_consolidadas??0)+' repetidos por días consolidados), '+h.clientes+' clientes y '+h.ejecucion_mk.length+' clientes MK de Ejecución.':'';}
 async function importarClientes() {
   const archivo = document.getElementById("archivoExcel").files[0];
   const resultado = document.getElementById("resultado");
@@ -99,7 +99,9 @@ async function importarClientes() {
       (datos.inicioRotacion ? "Inicio de rotación: " + datos.inicioRotacion + "\nCada 7 días: " + datos.rotaciones.cada7 + " filas; cada 14 días: " + datos.rotaciones.cada14 + " filas\n" : "") +
       "Ejecución por MK: " + (datos.ejecucionMK?.marcados || 0) + " clientes\n" +
       "Clientes ausentes: " + (datos.suspensionDeAusentesOmitida ? "se conservaron" : "se revisaron según padrón completo") + "\n" +
-      "Filas leídas: " + datos.filas + "\n" +
+      "Filas originales: " + (datos.filasOrigen??datos.filas) + "\n" +
+      "Repetidos por días consolidados: " + (datos.filasConsolidadas??0) + "\n" +
+      "Filas a procesar: " + datos.filas + "\n" +
       "Importados: " + datos.importados + "\n" +
       "Actualizados: " + datos.actualizados + "\n" +
       "Omitidos: " + datos.omitidos + "\n" +

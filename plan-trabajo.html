@@ -1337,6 +1337,15 @@ async function iniciar() {
     fechaLocalISO();
 
   await cargarVendedores();
+  const parametrosPlanSEC=new URLSearchParams(location.search);
+  const vendedorPlanSEC=parametrosPlanSEC.get('vendedor');
+  const fechaPlanSEC=parametrosPlanSEC.get('fecha');
+  const selectorPlanSEC=document.getElementById('vendedorSelect');
+  if(vendedorPlanSEC&&Array.from(selectorPlanSEC.options).some(o=>o.value===vendedorPlanSEC)){
+    selectorPlanSEC.value=vendedorPlanSEC;
+    if(/^\d{4}-\d{2}-\d{2}$/.test(fechaPlanSEC||''))document.getElementById('fechaSelect').value=fechaPlanSEC;
+    await cargarPlan();
+  }
 }
 
 iniciar();

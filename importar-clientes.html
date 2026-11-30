@@ -31,11 +31,13 @@
 <div class="container">
   <h2>Importar clientes desde Excel</h2>
 
-  <p>Elegí el Excel y la hoja que querés importar. MK / Mk se marca automáticamente como Ejecución con visita semanal en el día del Excel. Las otras atenciones del cliente se mantienen separadas.</p>
+  <p>Elegí el Excel y la hoja que querés importar. MK / Mk se marca automáticamente como Ejecución. La columna ROTACION define visitas cada 7 o 14 días en el día del Excel. Las otras atenciones del cliente se mantienen separadas.</p>
   <label>Archivo Excel <input type="file" id="archivoExcel" accept=".xlsx,.xls" onchange="leerHojas()"></label>
   <label>Hoja del Excel <select id="hojaExcel" onchange="mostrarHoja()" disabled><option value="">Seleccioná primero el archivo</option></select></label>
   <p id="resumenHoja" role="status"></p>
-  <p>Los MK se programan todas las semanas según el día de la columna D. Ejemplo: 4-Jueves = todos los jueves.</p>
+  <p>PR: LuJu o Lunes-Jueves significa lunes y jueves; MaVi, martes y viernes; MiSa, miércoles y sábado. ROTACION 7 programa todas las semanas y ROTACION 14, semanas alternadas. Se aplica por asignación, también a PR.</p>
+<label>Inicio del ciclo de rotación <input type="date" id="inicioRotacion" value="2026-12-01"></label>
+<p>La primera visita será en el día asignado desde esa fecha. El ciclo continúa entre meses. Para un maestro sin ROTACION se conserva la programación anterior.</p>
   <label><input type="checkbox" id="suspenderAusentes">Este archivo es un padrón completo: suspender clientes que no aparecen en la hoja elegida.</label>
   <p>Para novedades o una hoja parcial, dejá esa casilla sin marcar.</p>
   <label><input type="checkbox" id="confirmarImportacion">Revisé la hoja y quiero importar estos datos.</label>
@@ -74,6 +76,7 @@ async function importarClientes() {
     const formData = new FormData();
     formData.append("archivo", archivo);
     formData.append('hoja',hoja);
+    formData.append('inicio_rotacion',document.getElementById('inicioRotacion').value);
     formData.append('suspender_ausentes',String(document.getElementById('suspenderAusentes').checked));
 
     const respuesta = await fetch(`${API}/clientes/importar-excel`, {
@@ -93,6 +96,7 @@ async function importarClientes() {
     resultado.textContent =
       "IMPORTACIÓN FINALIZADA\n\n" +
       "Hoja: " + datos.hojaImportada + "\n" +
+      (datos.inicioRotacion ? "Inicio de rotación: " + datos.inicioRotacion + "\nCada 7 días: " + datos.rotaciones.cada7 + " filas; cada 14 días: " + datos.rotaciones.cada14 + " filas\n" : "") +
       "Ejecución por MK: " + (datos.ejecucionMK?.marcados || 0) + " clientes\n" +
       "Clientes ausentes: " + (datos.suspensionDeAusentesOmitida ? "se conservaron" : "se revisaron según padrón completo") + "\n" +
       "Filas leídas: " + datos.filas + "\n" +

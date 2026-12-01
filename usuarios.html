@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><script src="sec-sector-comercial.js?v=20261201-empresa-aislada-2"></script>
-<script src="usuarios-acceso-sec.js?v=20261118-sectores-2"></script>
+<head><script src="sec-sector-comercial.js?v=20261201-catalogo-usuarios"></script>
+<script src="usuarios-acceso-sec.js?v=20261201-usuarios-empresa"></script>
   <meta charset="UTF-8">
   <title>SEC - Usuarios</title>
   <link rel="stylesheet" href="style.css">
@@ -12,7 +12,7 @@
   <img src="assets/logo-rebesa.jpg" alt="Empresa" class="logo-rebesa">
   <div>
     <h1><span class="nombre-empresa-sec">REBESA</span> - Usuarios</h1>
-    <p>Usuarios y perfiles de Comercial</p>
+    <p>Usuarios y perfiles de la empresa</p>
   </div>
 </header>
 
@@ -39,8 +39,9 @@
     <input id="email" placeholder="Email">
     <input id="legajo" placeholder="Legajo">
 
+    <label for="sectorUsuario">Sector de esta empresa</label><select id="sectorUsuario" required><option value="">Cargando sectores…</option></select>
     <select id="rol">
-  <option value="VENDEDOR">VENDEDOR</option>
+  <option value="OPERADOR">OPERADOR</option><option value="MECANICO">MECÁNICO</option><option value="VENDEDOR">VENDEDOR</option>
   <option value="TRADE_MARKETING">TRADE MARKETING</option>
   <option value="SUPERVISOR">SUPERVISOR</option>
   <option value="ADMIN">ADMIN</option>
@@ -56,7 +57,7 @@
 <button onclick="crearUsuario()">Crear</button>
   </div>
 
-  <h2>Usuarios cargados</h2>
+  <h2>Usuarios cargados</h2><p id="cantidadUsuarios" role="status"></p>
 
   <table>
     <thead>
@@ -93,10 +94,13 @@ function formatearHora(valor) {
   return String(valor).substring(0, 5);
 }
 
+let sectoresUsuariosPromesaSEC;
+function cargarSectoresUsuarioSEC(){if(!sectoresUsuariosPromesaSEC)sectoresUsuariosPromesaSEC=(async()=>{const r=await fetch(API+'/distribucion/acceso/sectores-empresa',{headers:headersUsuariosSEC()});if(!r.ok)throw Error('No se pudieron consultar los sectores de esta empresa');const sectores=await r.json(),selector=document.getElementById('sectorUsuario');selector.replaceChildren();for(const s of sectores){const o=document.createElement('option');o.value=s.id;o.textContent=s.nombre;selector.appendChild(o);}const origen=new URLSearchParams(location.search).get('origen_sector'),preferido=sectores.find(s=>s.id===origen)||sectores.find(s=>s.codigo.toUpperCase()==='COMERCIAL')||sectores[0];if(preferido){selector.value=preferido.id;document.getElementById('rol').value=preferido.codigo.toUpperCase()==='COMERCIAL'?'VENDEDOR':'OPERADOR';}else{selector.innerHTML='<option value="">Primero creá un sector de esta empresa</option>';document.querySelector('[onclick="crearUsuario()"]').disabled=true;}return sectores;})();return sectoresUsuariosPromesaSEC;}
 async function cargarUsuarios() {
- const actor=await window.secUsuarioAdministracionLista;if(!actor)return;
+ const actor=await window.secUsuarioAdministracionLista;if(!actor)return;await cargarSectoresUsuarioSEC();
   const usuarios = await fetch(`${API}/usuarios/administracion?origen=comercial`,{headers:headersUsuariosSEC()}).then(r => r.json());
 
+  document.getElementById("cantidadUsuarios").textContent=usuarios.length+" usuario(s) de esta empresa";
   document.getElementById("tablaUsuarios").innerHTML =
     usuarios.filter(u => !['CONDUCTOR','CHOFER'].includes(String(u.rol||'').trim().toUpperCase())).map(u => `
       <tr>
@@ -147,13 +151,13 @@ async function cargarUsuarios() {
     `).join("");
 }
 
-async function crearUsuario() {
+async function crearUsuario() {await cargarSectoresUsuarioSEC();if(!document.getElementById('sectorUsuario').value){alert('Elegí un sector de esta empresa');return;}
   const body = {
     nombre: document.getElementById("nombre").value,
     apellido: document.getElementById("apellido").value,
     email: document.getElementById("email").value,
     rol: document.getElementById("rol").value,
-    sectores: ['COMERCIAL'],
+    sector_id: document.getElementById('sectorUsuario').value,
     legajo: document.getElementById("legajo").value,
     hora_alerta_login: document.getElementById("horaAlertaLogin").value || "08:45",
     alerta_login_activa: document.getElementById("alertaLoginActiva").value === "true"

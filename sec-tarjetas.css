@@ -1,0 +1,13 @@
+/* Misma presentación de tarjetas que el menú principal de SEC. */
+.menu-principal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px;margin-top:25px;align-items:stretch}
+.menu-card{background:#fff;border-radius:18px;padding:25px;text-decoration:none;color:#111827;box-shadow:0 4px 14px rgba(0,0,0,.12);transition:transform .2s,box-shadow .2s;border:1px solid #e5e7eb;min-height:115px;display:block;font-family:Arial,Helvetica,sans-serif}
+.menu-card:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.18)}
+.menu-card:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
+.menu-card h3{margin:0 0 8px;color:#071b3a;font-size:22px;line-height:1.25}
+.menu-card p{margin:0;color:#4b5563;font-size:14px;line-height:1.45}
+.ordenando-tarjetas>.menu-card{cursor:grab;outline:1px dashed currentColor;outline-offset:-4px}
+.ordenando-tarjetas>.tarjeta-arrastrada{opacity:.55;cursor:grabbing}
+#tarjetas-sector+button{margin-top:18px;padding:10px 16px;border:1px solid #071b3a;border-radius:8px;background:#071b3a;color:white;font:600 14px Arial,Helvetica,sans-serif;cursor:pointer}
+#tarjetas-sector~p[role=status]{margin-top:10px;color:#4b5563;font-size:14px}
+#estado:empty{display:none}
+@media(prefers-reduced-motion:reduce){.menu-card{transition:none}.menu-card:hover{transform:none}}

@@ -38,6 +38,7 @@
       <tr>
         <th>Legajo</th>
         <th>Vendedor</th>
+        <th>Ruta</th>
         <th>Estado</th>
         <th>Último GPS</th>
         <th>Programados</th>
@@ -50,6 +51,7 @@
   </table>
 </div>
 
+<script src="comercial-herramientas-core.js?v=20261201"></script>
 <script>
 const API = "https://sec-backend-gg4j.onrender.com";
 async function cargarAlertas() {
@@ -96,7 +98,7 @@ async function cargarDashboard() {
   const vendedores = await fetch(`${API}/dashboard/vendedores`).then(r => r.json());
 
   document.getElementById("tablaDashboard").innerHTML =
-    vendedores.map(v => {
+    ComercialCoreSEC.ordenarVendedores(vendedores).map(v => {
       let color = "#ef4444";
 
       if (v.cobertura >= 80) color = "#22c55e";
@@ -134,6 +136,7 @@ let ultimoGpsTexto = tiempoTranscurrido(v.ultimo_gps);
               ${v.vendedor}
             </a>
           </td>
+          <td>${ComercialCoreSEC.rutas(v).map(x=>String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))).join(", ") || "Sin ruta"}</td>
           <td>${estado}</td>
           <td>${ultimoGpsTexto}</td>
           <td>${v.programados}</td>

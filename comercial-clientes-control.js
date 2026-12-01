@@ -39,14 +39,19 @@
  el('estado').textContent=proceso.estado+' · '+d.total+' clientes · '+d.localizados+' localizados · '+d.revisar+' para revisar · '+d.omitidos+' omitidos · '+d.pendientes+' pendientes. '+proceso.detalle;
  el('acciones').replaceChildren();
  if(proceso.estado!=='FINALIZADO'){const b=document.createElement('button');b.type='button';b.textContent=proceso.estado==='PAUSADO'?'Reanudar búsqueda':'Pausar búsqueda';b.onclick=async()=>{b.disabled=true;try{await api('/localizar/'+proceso.id+'/estado',{method:'POST',body:JSON.stringify({estado:proceso.estado==='PAUSADO'?'EN_PROCESO':'PAUSADO'})});await actualizarProceso();}catch(e){el('estado').textContent=e.message;b.disabled=false;}};el('acciones').append(b);}
- if(proceso.estado==='FINALIZADO')clearInterval(timer);
+ if(proceso.estado==='FINALIZADO'){
+ clearInterval(timer);
+ const nuevo=document.createElement('button');nuevo.type='button';nuevo.textContent='Buscar nuevamente';
+ nuevo.onclick=async()=>{nuevo.disabled=true;try{const d=await api('/localizar',{method:'POST',body:'{}'});mostrarProceso(d);if(d.proceso?.estado!=='FINALIZADO')timer=setInterval(actualizarProceso,5000);}catch(e){el('estado').textContent=e.message;nuevo.disabled=false;}};
+ el('acciones').append(nuevo);
+ }
  }
  async function actualizarProceso(){if(consultaEnCurso||aplicandoSugerencia||!dialogo.open)return;consultaEnCurso=true;try{const d=await api('/localizar');if(dialogo.open&&!aplicandoSugerencia&&el('titulo').textContent==='Clientes sin Coordenadas')mostrarProceso(d);}catch(e){if(dialogo.open)el('estado').textContent=e.message;}finally{consultaEnCurso=false;}}
  document.getElementById('sec-sin-coordenadas').onclick=async()=>{
  abrir('Clientes sin Coordenadas','Busca todos los clientes activos de la empresa sin ubicación e inicia la localización automática por dirección y localidad. La búsqueda automática solo guarda coincidencias precisas. Con Utilizar podés elegir una sugerencia, incluso aproximada; guarda sus coordenadas y conserva la dirección del maestro. No registra visitas. El proceso continúa si cerrás esta pantalla; podés volver para consultar o pausar.');columnas=colsGeo;el('estado').textContent='Buscando todos los clientes sin coordenadas…';
  try{
  const previo=await api('/localizar');if(!dialogo.open)return;
- if(previo.proceso&&previo.proceso.estado!=='FINALIZADO')mostrarProceso(previo);
+ if(previo.proceso&&(previo.proceso.estado!=='FINALIZADO'||previo.filas.some(x=>x.estado==='REVISAR'&&x.sugerencia)))mostrarProceso(previo);
  else{
  const pendientes=await api('/sin-coordenadas');if(!dialogo.open)return;
  filas=pendientes.filas.map(c=>({...c,codigo:c.codigo_cliente,estado:'PENDIENTE'}));pintar();

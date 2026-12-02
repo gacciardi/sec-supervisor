@@ -41,7 +41,7 @@
 
     <label for="sectorUsuario">Sector de esta empresa</label><select id="sectorUsuario" required><option value="">Cargando sectores…</option></select>
     <select id="rol">
-  <option value="OPERADOR">OPERADOR</option><option value="MECANICO">MECÁNICO</option><option value="VENDEDOR">VENDEDOR</option>
+  <option value="OPERADOR">OPERADOR</option><option value="CONDUCTOR">Conductor</option><option value="MECANICO">MECÁNICO</option><option value="VENDEDOR">VENDEDOR</option>
   <option value="TRADE_MARKETING">TRADE MARKETING</option>
   <option value="SUPERVISOR">SUPERVISOR</option>
   <option value="ADMIN">ADMIN</option>
@@ -98,11 +98,12 @@ let sectoresUsuariosPromesaSEC;
 function cargarSectoresUsuarioSEC(){if(!sectoresUsuariosPromesaSEC)sectoresUsuariosPromesaSEC=(async()=>{const r=await fetch(API+'/distribucion/acceso/sectores-empresa',{headers:headersUsuariosSEC()});if(!r.ok)throw Error('No se pudieron consultar los sectores de esta empresa');const sectores=await r.json(),selector=document.getElementById('sectorUsuario');selector.replaceChildren();for(const s of sectores){const o=document.createElement('option');o.value=s.id;o.textContent=s.nombre;selector.appendChild(o);}const origen=new URLSearchParams(location.search).get('origen_sector'),preferido=sectores.find(s=>s.id===origen)||sectores.find(s=>s.codigo.toUpperCase()==='COMERCIAL')||sectores[0];if(preferido){selector.value=preferido.id;document.getElementById('rol').value=preferido.codigo.toUpperCase()==='COMERCIAL'?'VENDEDOR':'OPERADOR';}else{selector.innerHTML='<option value="">Primero creá un sector de esta empresa</option>';document.querySelector('[onclick="crearUsuario()"]').disabled=true;}return sectores;})();return sectoresUsuariosPromesaSEC;}
 async function cargarUsuarios() {
  const actor=await window.secUsuarioAdministracionLista;if(!actor)return;await cargarSectoresUsuarioSEC();
-  const usuarios = await fetch(`${API}/usuarios/administracion?origen=comercial`,{headers:headersUsuariosSEC()}).then(r => r.json());
+  const contextoSector=new URLSearchParams(location.search).has('origen_sector');
+  const usuarios = await fetch(`${API}/usuarios/administracion?origen=${contextoSector?'sector':'comercial'}`,{headers:headersUsuariosSEC()}).then(r => r.json());
 
   document.getElementById("cantidadUsuarios").textContent=usuarios.length+" usuario(s) de esta empresa";
   document.getElementById("tablaUsuarios").innerHTML =
-    usuarios.filter(u => !['CONDUCTOR','CHOFER'].includes(String(u.rol||'').trim().toUpperCase())).map(u => `
+    usuarios.filter(u => new URLSearchParams(location.search).has('origen_sector') || !['CONDUCTOR','CHOFER'].includes(String(u.rol||'').trim().toUpperCase())).map(u => `
       <tr>
         <td><input id="nombre-${u.id}" value="${esc(u.nombre)}"></td>
         <td><input id="apellido-${u.id}" value="${esc(u.apellido)}"></td>
@@ -114,6 +115,7 @@ async function cargarUsuarios() {
   <option value="TRADE_MARKETING" ${u.rol === "TRADE_MARKETING" ? "selected" : ""}>TRADE MARKETING</option>
   <option value="SUPERVISOR" ${u.rol === "SUPERVISOR" ? "selected" : ""}>SUPERVISOR</option>
   <option value="ADMIN" ${u.rol === "ADMIN" ? "selected" : ""}>ADMIN</option>
+<option value="CONDUCTOR" ${u.rol === "CONDUCTOR" ? "selected" : ""}>CONDUCTOR</option>
 <option value="MECANICO" ${u.rol === "MECANICO" ? "selected" : ""}>MECÁNICO</option>
 <option value="OPERADOR" ${u.rol === "OPERADOR" ? "selected" : ""}>OPERADOR</option>
 </select>

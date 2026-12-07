@@ -698,3 +698,888 @@ function renderizarClientes() {
   const clientes = clientesGlobal;
 
 
+document.getElementById(
+    "tablaClientes"
+  ).innerHTML =
+
+    clientes.map(
+      c => `
+
+      <tr class="${c.activo === false ? "cliente-suspendido" : ""}">
+
+        <td>
+          <input
+            id="codigo-${c.id}"
+            value="${esc(c.codigo_cliente)}"
+          >
+        </td>
+
+        <td>
+          <input
+            id="nombre-${c.id}"
+            value="${esc(c.nombre)}"
+          >
+          ${c.activo === false
+            ? '<span class="estado-suspendido">SUSPENDIDO</span>'
+            : ""}
+        </td>
+
+        <td>
+          <input
+            id="direccion-${c.id}"
+            value="${esc(c.direccion)}"
+          >
+        </td>
+
+        <td>
+          <input
+            id="localidad-${c.id}"
+            value="${esc(c.localidad)}"
+          >
+        </td>
+
+        <td>
+          <select id="canal-${c.id}">
+            ${opcionesCanales(c.canal_id)}
+          </select>
+        </td>
+
+        <td>
+          <select id="frecuencia-${c.id}">
+            ${opcionesFrecuencias(c.frecuencia_id)}
+          </select>
+        </td>
+
+        <td>
+          <select id="ruta-${c.id}">
+            ${opcionesRutas(c.ruta_id)}
+          </select>
+        </td>
+
+        <td>
+          <select id="vendedor-${c.id}">
+            ${opcionesVendedores(c.vendedor_id)}
+          </select>
+        </td>
+
+        <td>
+          <input
+            id="latitud-${c.id}"
+            value="${esc(c.latitud)}"
+          >
+        </td>
+
+        <td>
+          <input
+            id="longitud-${c.id}"
+            value="${esc(c.longitud)}"
+          >
+        </td>
+
+        <td>
+          <input
+            id="radio-${c.id}"
+            value="${esc(c.radio_geocerca || 15)}"
+          >
+        </td>
+
+        <td>
+
+          <div class="acciones-cliente">
+
+            <button
+              onclick="abrirGeoref('${c.id}')"
+            >
+              📍 Ubicar
+            </button>
+
+            <button
+              onclick="guardarCliente('${c.id}')"
+            >
+              Guardar
+            </button>
+
+            <button
+              style="background:#dc2626;color:white"
+              onclick="eliminarCliente('${c.id}')"
+            >
+              🗑️ Eliminar
+            </button>
+
+            <button
+              style="background:#ff9800;color:white"
+              onclick="abrirEjecucion('${c.id}')"
+            >
+              🚨 Ejecución
+            </button>
+
+            <button
+              style="background:#2563eb;color:white"
+              onclick="abrirAsignaciones('${c.id}')"
+            >
+              👥 Asignaciones
+            </button>
+
+            <button
+              style="${c.activo === false
+                ? "background:#166534;color:white"
+                : "background:#64748b;color:white"}"
+              onclick="cambiarEstadoCliente('${c.id}')"
+            >
+              ${c.activo === false ? "▶ Reactivar" : "⏸ Suspender"}
+            </button>
+
+          </div>
+
+        </td>
+
+      </tr>
+
+      `
+    ).join("");
+}
+
+
+function actualizarInfoPagina() {
+
+  const desde =
+    totalClientes === 0
+      ? 0
+      : offset + 1;
+
+  const hasta =
+    Math.min(
+      offset + limit,
+      totalClientes
+    );
+
+  document.getElementById(
+    "infoPagina"
+  ).textContent =
+    `Mostrando ${desde} a ${hasta} de ${totalClientes} clientes`;
+}
+
+
+function paginaAnterior() {
+
+  if (offset === 0) {
+    return;
+  }
+
+  offset =
+    Math.max(
+      0,
+      offset - limit
+    );
+
+  cargarClientes();
+}
+
+
+function paginaSiguiente() {
+
+  if (
+    offset + limit >=
+    totalClientes
+  ) {
+    return;
+  }
+
+  offset += limit;
+
+  cargarClientes();
+}
+
+
+function cambiarLimite() {
+
+  limit =
+    Number(
+      document.getElementById(
+        "limitePagina"
+      ).value
+    );
+
+  offset = 0;
+
+  cargarClientes();
+}
+
+
+async function crearCliente() {
+
+  const body = {
+
+    codigo_cliente:
+      document.getElementById(
+        "nuevoCodigo"
+      ).value,
+
+    nombre:
+      document.getElementById(
+        "nuevoNombre"
+      ).value,
+
+    direccion:
+      document.getElementById(
+        "nuevoDireccion"
+      ).value,
+
+    localidad:
+      document.getElementById(
+        "nuevoLocalidad"
+      ).value,
+
+    latitud:
+      document.getElementById(
+        "nuevoLatitud"
+      ).value || null,
+
+    longitud:
+      document.getElementById(
+        "nuevoLongitud"
+      ).value || null,
+
+    radio_geocerca:
+      document.getElementById(
+        "nuevoRadio"
+      ).value || 15,
+
+    canal_id:
+      document.getElementById(
+        "nuevoCanal"
+      ).value || null,
+
+    frecuencia_id:
+      document.getElementById(
+        "nuevoFrecuencia"
+      ).value || null,
+
+    ruta_id:
+      document.getElementById(
+        "nuevoRuta"
+      ).value || null,
+
+    vendedor_id:
+      document.getElementById(
+        "nuevoVendedor"
+      ).value || null,
+
+    activo: true
+  };
+
+  const r =
+    await fetch(
+      `${API}/clientes`,
+      {
+        method: "POST",
+
+        headers: {
+          "Content-Type":
+            "application/json"
+        },
+
+        body:
+          JSON.stringify(body)
+      }
+    );
+
+  const datos =
+    await r.json();
+
+  if (!r.ok) {
+
+    alert(
+      datos.error ||
+      datos.detalle ||
+      "Error al crear cliente"
+    );
+
+    return;
+  }
+
+  alert(
+    "Cliente creado correctamente"
+  );
+
+  document.getElementById(
+    "nuevoCodigo"
+  ).value = "";
+
+  document.getElementById(
+    "nuevoNombre"
+  ).value = "";
+
+  document.getElementById(
+    "nuevoDireccion"
+  ).value = "";
+
+  document.getElementById(
+    "nuevoLocalidad"
+  ).value = "";
+
+  document.getElementById(
+    "nuevoLatitud"
+  ).value = "";
+
+  document.getElementById(
+    "nuevoLongitud"
+  ).value = "";
+
+  document.getElementById(
+    "nuevoRadio"
+  ).value = "15";
+
+  document.getElementById(
+    "nuevoRuta"
+  ).value = "";
+
+  offset = 0;
+
+  cargarClientes();
+}
+
+
+async function guardarCliente(id) {
+
+  const cliente =
+    clientesGlobal.find(
+      c => c.id === id
+    );
+
+  const body = {
+
+    codigo_cliente:
+      document.getElementById(
+        `codigo-${id}`
+      ).value,
+
+    nombre:
+      document.getElementById(
+        `nombre-${id}`
+      ).value,
+
+    direccion:
+      document.getElementById(
+        `direccion-${id}`
+      ).value,
+
+    localidad:
+      document.getElementById(
+        `localidad-${id}`
+      ).value,
+
+    latitud:
+      document.getElementById(
+        `latitud-${id}`
+      ).value || null,
+
+    longitud:
+      document.getElementById(
+        `longitud-${id}`
+      ).value || null,
+
+    radio_geocerca:
+      document.getElementById(
+        `radio-${id}`
+      ).value || 15,
+
+    canal_id:
+      document.getElementById(
+        `canal-${id}`
+      ).value || null,
+
+    frecuencia_id:
+      document.getElementById(
+        `frecuencia-${id}`
+      ).value || null,
+
+    ruta_id:
+      document.getElementById(
+        `ruta-${id}`
+      ).value || null,
+
+    vendedor_id:
+      document.getElementById(
+        `vendedor-${id}`
+      ).value || null,
+
+    categoria:
+      cliente
+        ? cliente.categoria
+        : null,
+
+    activo:
+      cliente
+        ? cliente.activo
+        : true
+  };
+
+  /*
+  La ruta determina el vendedor. Evitamos confirmar un cambio
+  que luego parecería revertirse al volver a cargar la grilla.
+  */
+  if (body.ruta_id) {
+
+    const rutaSeleccionada =
+      rutas.find(
+        r => r.id === body.ruta_id
+      );
+
+    if (
+      rutaSeleccionada &&
+      rutaSeleccionada.vendedor_id &&
+      body.vendedor_id !==
+        rutaSeleccionada.vendedor_id
+    ) {
+
+      const vendedorRuta =
+        vendedores.find(
+          v =>
+            v.id ===
+            rutaSeleccionada.vendedor_id
+        );
+
+      const nombreVendedorRuta =
+        vendedorRuta
+          ? `${vendedorRuta.nombre} ${vendedorRuta.apellido}`.trim()
+          : "otro vendedor";
+
+      alert(
+        `La ruta ${rutaSeleccionada.nombre} pertenece a ${nombreVendedorRuta}. Seleccioná una ruta correspondiente al vendedor elegido.`
+      );
+
+      return;
+    }
+  }
+
+  const r =
+    await fetch(
+      `${API}/clientes/${id}`,
+      {
+        method: "PUT",
+
+        headers: {
+          "Content-Type":
+            "application/json"
+        },
+
+        body:
+          JSON.stringify(body)
+      }
+    );
+
+  const datos =
+    await r.json();
+
+  if (!r.ok) {
+
+    alert(
+      datos.error ||
+      datos.detalle ||
+      "Error al guardar cliente"
+    );
+
+    return;
+  }
+
+  alert(
+    "Cliente actualizado"
+  );
+
+  cargarClientes();
+}
+
+
+let clienteEjecucionId = null;
+
+
+function abrirEjecucion(clienteId) {
+
+  clienteEjecucionId =
+    clienteId;
+
+  const cliente =
+    clientesGlobal.find(
+      c => c.id === clienteId
+    );
+
+  document.getElementById(
+    "nombreClienteEjecucion"
+  ).textContent =
+    cliente
+      ? cliente.nombre
+      : "Cliente";
+
+  document.getElementById(
+    "rutaEjecucion"
+  ).innerHTML =
+    '<option value="">Seleccionar ruta</option>' +
+    rutas.map(r =>
+      `<option value="${r.id}">${esc(r.nombre)}</option>`
+    ).join("");
+
+  document.getElementById(
+    "vendedorEjecucion"
+  ).innerHTML =
+    '<option value="">Seleccionar vendedor</option>' +
+    vendedores.map(v =>
+      `<option value="${v.id}">${esc(v.nombre)} ${esc(v.apellido)}</option>`
+    ).join("");
+
+  document.getElementById(
+    "motivoEjecucion"
+  ).value =
+    "EJECUCION";
+
+  document.getElementById(
+    "modalEjecucion"
+  ).style.display =
+    "flex";
+}
+
+
+function cerrarEjecucion() {
+
+  document.getElementById(
+    "modalEjecucion"
+  ).style.display =
+    "none";
+
+  clienteEjecucionId =
+    null;
+}
+
+
+async function confirmarEjecucion() {
+
+  if (!clienteEjecucionId) {
+    return;
+  }
+
+  const rutaId =
+    document.getElementById(
+      "rutaEjecucion"
+    ).value;
+
+  const vendedorId =
+    document.getElementById(
+      "vendedorEjecucion"
+    ).value;
+
+  const motivo =
+    document.getElementById(
+      "motivoEjecucion"
+    ).value.trim() ||
+    "EJECUCION";
+
+  if (!rutaId) {
+
+    alert(
+      "Seleccioná la ruta de ejecución."
+    );
+
+    return;
+  }
+
+  if (!vendedorId) {
+
+    alert(
+      "Seleccioná el vendedor de ejecución."
+    );
+
+    return;
+  }
+
+  try {
+
+    const respuesta =
+      await fetch(
+        `${API}/clientes-extra`,
+        {
+          method: "POST",
+
+          headers: {
+            "Content-Type":
+              "application/json"
+          },
+
+          body:
+            JSON.stringify({
+              cliente_id:
+                clienteEjecucionId,
+
+              vendedor_id:
+                vendedorId,
+
+              ruta_id:
+                rutaId,
+
+              motivo:
+                motivo
+            })
+        }
+      );
+
+    const datos =
+      await respuesta.json();
+
+    if (!respuesta.ok) {
+
+      throw new Error(
+        datos.detalle ||
+        datos.error ||
+        "Error al agregar ejecución"
+      );
+    }
+
+    alert(
+      "Cliente agregado correctamente a EJECUCIÓN de hoy."
+    );
+
+    cerrarEjecucion();
+
+  } catch (error) {
+
+    alert(
+      error.message
+    );
+  }
+}
+
+async function eliminarCliente(id) {
+
+  if (
+    !confirm(
+      "¿Seguro que querés eliminar este cliente?"
+    )
+  ) {
+    return;
+  }
+
+  const r =
+    await fetch(
+      `${API}/clientes/${id}`,
+      {
+        method: "DELETE"
+      }
+    );
+
+  const datos =
+    await r.json();
+
+  if (!r.ok) {
+
+    alert(
+      datos.error ||
+      datos.detalle ||
+      "Error al eliminar cliente"
+    );
+
+    return;
+  }
+
+  alert(
+    "Cliente eliminado"
+  );
+
+  cargarClientes();
+}
+
+
+function abrirGeoref(id) {
+
+  window.location.href =
+    "georef-cliente.html?id=" +
+    id;
+}
+
+
+function exportarPadron() {
+
+  window.location.href =
+    `${API}/clientes/exportar/csv`;
+}
+
+function exportarCambiosCoordenadas() {
+
+  window.location.href =
+    `${API}/clientes/exportar/coordenadas`;
+}
+
+
+let clienteAsignacionesId=null;
+const modalidadesAsignaciones=[{codigo:"PR",descripcion:"Presencial"},{codigo:"TA",descripcion:"Televentas"},{codigo:"WA",descripcion:"WhatsApp"},{codigo:"FC",descripcion:"Face y Call"},{codigo:"FW",descripcion:"Face y WhatsApp"}];
+function opcionesModalidadesAsignaciones(codigo){return modalidadesAsignaciones.map(m=>`<option value="${m.codigo}" ${m.codigo===codigo?"selected":""}>${m.codigo} - ${m.descripcion}</option>`).join("");}
+async function abrirAsignaciones(clienteId){clienteAsignacionesId=clienteId;const c=clientesGlobal.find(x=>x.id===clienteId);document.getElementById("nombreClienteAsignaciones").textContent=c?`${c.codigo_cliente||""} - ${c.nombre||""}`:"Cliente";document.getElementById("modalAsignaciones").style.display="flex";prepararNuevaAsignacion();await cargarAsignacionesCliente();}
+function cerrarAsignaciones(){document.getElementById("modalAsignaciones").style.display="none";clienteAsignacionesId=null;}
+async function cargarAsignacionesCliente(){const r=await fetch(`${API}/clientes/${clienteAsignacionesId}/asignaciones`);const d=await r.json();if(!r.ok){alert(d.error||d.detalle||"Error al obtener asignaciones");return;}renderizarAsignaciones(d);}
+function renderizarAsignaciones(a){const e=document.getElementById("contenidoAsignaciones");if(!a.length){e.innerHTML='<div class="asignaciones-vacio">Este cliente no tiene asignaciones comerciales cargadas.</div>';return;}e.innerHTML=`<div class="tabla-asignaciones-wrap"><table class="tabla-asignaciones"><thead><tr><th>Modalidad</th><th>Vendedor</th><th>Ruta</th><th>Frecuencia</th><th>Estado</th><th>Acción</th></tr></thead><tbody>${a.map(x=>`<tr class="${x.activo?"":"asignacion-inactiva"}"><td><select id="asig-modalidad-${x.id}">${opcionesModalidadesAsignaciones(x.modalidad)}</select></td><td><select id="asig-vendedor-${x.id}">${opcionesVendedores(x.vendedor_id)}</select></td><td><select id="asig-ruta-${x.id}">${opcionesRutas(x.ruta_id)}</select></td><td><select id="asig-frecuencia-${x.id}">${opcionesFrecuencias(x.frecuencia_id)}</select></td><td><select id="asig-activo-${x.id}"><option value="true" ${x.activo?"selected":""}>Activa</option><option value="false" ${!x.activo?"selected":""}>Inactiva</option></select></td><td><button type="button" onclick="guardarAsignacion('${x.id}')">Guardar</button></td></tr>`).join("")}</tbody></table></div>`;}
+function prepararNuevaAsignacion(){document.getElementById("nuevaModalidad").innerHTML='<option value="">Modalidad</option>'+modalidadesAsignaciones.map(m=>`<option value="${m.codigo}">${m.codigo} - ${m.descripcion}</option>`).join("");document.getElementById("nuevoVendedorAsignacion").innerHTML='<option value="">Sin vendedor</option>'+vendedores.map(v=>`<option value="${v.id}">${esc(v.nombre)} ${esc(v.apellido)}</option>`).join("");document.getElementById("nuevaRutaAsignacion").innerHTML='<option value="">Sin ruta</option>'+rutas.map(r=>`<option value="${r.id}">${esc(r.nombre)}</option>`).join("");document.getElementById("nuevaFrecuenciaAsignacion").innerHTML='<option value="">Sin frecuencia</option>'+frecuencias.map(f=>`<option value="${f.id}">${esc(f.nombre)}</option>`).join("");}
+async function guardarAsignacion(id){const body={modalidad:document.getElementById(`asig-modalidad-${id}`).value,vendedor_id:document.getElementById(`asig-vendedor-${id}`).value||null,ruta_id:document.getElementById(`asig-ruta-${id}`).value||null,frecuencia_id:document.getElementById(`asig-frecuencia-${id}`).value||null,activo:document.getElementById(`asig-activo-${id}`).value==="true"};const r=await fetch(`${API}/clientes/${clienteAsignacionesId}/asignaciones/${id}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json();if(!r.ok){alert(d.error||d.detalle||"Error al guardar asignación");return;}alert("Asignación actualizada correctamente");await cargarAsignacionesCliente();}
+async function crearAsignacion(){const modalidad=document.getElementById("nuevaModalidad").value;if(!modalidad){alert("Seleccioná una modalidad.");return;}const body={modalidad,vendedor_id:document.getElementById("nuevoVendedorAsignacion").value||null,ruta_id:document.getElementById("nuevaRutaAsignacion").value||null,frecuencia_id:document.getElementById("nuevaFrecuenciaAsignacion").value||null};const r=await fetch(`${API}/clientes/${clienteAsignacionesId}/asignaciones`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json();if(!r.ok){alert(d.error||d.detalle||"Error al crear asignación");return;}alert("Asignación creada correctamente");prepararNuevaAsignacion();await cargarAsignacionesCliente();}
+
+
+
+async function cambiarEstadoCliente(id) {
+
+  const cliente =
+    clientesGlobal.find(
+      c => c.id === id
+    );
+
+  if (!cliente) {
+    return;
+  }
+
+  const nuevoEstado =
+    cliente.activo === false;
+
+  const accion =
+    nuevoEstado
+      ? "reactivar"
+      : "suspender";
+
+  if (
+    !confirm(
+      `¿Seguro que querés ${accion} al cliente ${cliente.codigo_cliente} - ${cliente.nombre}?`
+    )
+  ) {
+    return;
+  }
+
+  const body = {
+
+    codigo_cliente:
+      document.getElementById(
+        `codigo-${id}`
+      ).value,
+
+    nombre:
+      document.getElementById(
+        `nombre-${id}`
+      ).value,
+
+    direccion:
+      document.getElementById(
+        `direccion-${id}`
+      ).value,
+
+    localidad:
+      document.getElementById(
+        `localidad-${id}`
+      ).value,
+
+    latitud:
+      document.getElementById(
+        `latitud-${id}`
+      ).value || null,
+
+    longitud:
+      document.getElementById(
+        `longitud-${id}`
+      ).value || null,
+
+    radio_geocerca:
+      document.getElementById(
+        `radio-${id}`
+      ).value || 15,
+
+    canal_id:
+      document.getElementById(
+        `canal-${id}`
+      ).value || null,
+
+    frecuencia_id:
+      document.getElementById(
+        `frecuencia-${id}`
+      ).value || null,
+
+    ruta_id:
+      document.getElementById(
+        `ruta-${id}`
+      ).value || null,
+
+    vendedor_id:
+      document.getElementById(
+        `vendedor-${id}`
+      ).value || null,
+
+    categoria:
+      cliente.categoria || null,
+
+    activo:
+      nuevoEstado
+  };
+
+  const respuesta =
+    await fetch(
+      `${API}/clientes/${id}`,
+      {
+        method: "PUT",
+
+        headers: {
+          "Content-Type":
+            "application/json"
+        },
+
+        body:
+          JSON.stringify(body)
+      }
+    );
+
+  const datos =
+    await respuesta.json();
+
+  if (!respuesta.ok) {
+
+    alert(
+      datos.error ||
+      datos.detalle ||
+      `Error al ${accion} cliente`
+    );
+
+    return;
+  }
+
+  alert(
+    nuevoEstado
+      ? "Cliente reactivado correctamente"
+      : "Cliente suspendido correctamente"
+  );
+
+  await cargarClientes();
+}
+
+
+cargarDatos();
+
+</script>
+
+ <button
+        type="button"
+        onclick="cerrarEjecucion()"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        style="background:#ff9800;color:white"
+        onclick="confirmarEjecucion()"
+      >
+        Agregar a Ejecución
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<div id="modalAsignaciones" class="modal-asignaciones"><div class="modal-asignaciones-contenido"><div class="modal-asignaciones-cabecera"><div><h2>Asignaciones comerciales</h2><p id="nombreClienteAsignaciones">Cliente</p></div><button type="button" onclick="cerrarAsignaciones()">✕ Cerrar</button></div><div id="contenidoAsignaciones"></div><div class="nueva-asignacion"><h3>Nueva asignación</h3><div class="nueva-asignacion-grid"><div><label>Modalidad</label><select id="nuevaModalidad"></select></div><div><label>Vendedor</label><select id="nuevoVendedorAsignacion"></select></div><div><label>Ruta</label><select id="nuevaRutaAsignacion"></select></div><div><label>Frecuencia</label><select id="nuevaFrecuenciaAsignacion"></select></div><div><button type="button" style="background:#166534;color:white" onclick="crearAsignacion()">+ Agregar</button></div></div></div><div class="modal-asignaciones-pie"><button type="button" onclick="cerrarAsignaciones()">Cerrar</button></div></div></div>
+
+<script src="comercial-clientes-control.js?v=20261201-utilizar2"></script>
+</body>
+</html>

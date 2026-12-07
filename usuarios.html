@@ -2,6 +2,7 @@
 <html lang="es">
 <head><script src="sec-sector-comercial.js?v=20261201-catalogo-usuarios"></script>
 <script src="usuarios-acceso-sec.js?v=20261201-usuarios-empresa"></script>
+  <script src="usuarios-gestionar-acceso.js?v=20261207-1" defer></script>
   <meta charset="UTF-8">
   <title>SEC - Usuarios</title>
   <link rel="stylesheet" href="style.css">
@@ -146,6 +147,7 @@ async function cargarUsuarios() {
         </td>
 
         <td>
+          <button type="button" onclick="abrirAccesoUsuarioSEC('${esc(u.id)}')">Acceso / contraseña</button>
           <button onclick="guardarUsuario('${u.id}')">Guardar</button>
           <button onclick="eliminarUsuario('${u.id}')">Eliminar</button>
         </td>
@@ -236,3 +238,4 @@ cargarUsuarios();
 
 </body>
 </html>
+

@@ -1,0 +1,14 @@
+'use strict';
+(()=>{
+ const base='https://sec-backend-gg4j.onrender.com/distribucion',cargas=new Map();let abriendo=false;
+ function script(src,disponible){if(disponible())return Promise.resolve();if(cargas.has(src))return cargas.get(src);const p=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=()=>disponible()?resolve():reject(Error('No se pudo iniciar la administración de accesos.'));s.onerror=()=>{s.remove();cargas.delete(src);reject(Error('No se pudo cargar la administración de accesos. Volvé a intentar.'));};document.head.appendChild(s);});cargas.set(src,p);return p;}
+ async function pedir(path,options={}){const headers={...headersUsuariosSEC(),...options.headers};if(options.body)headers['Content-Type']='application/json';const r=await fetch(base+path,{...options,headers,cache:'no-store'});let d;try{d=await r.json();}catch{throw Error('SEC no pudo responder. Volvé a intentar.');}if(!r.ok)throw Object.assign(Error(d.error||'No se pudo administrar el acceso.'),{status:r.status});return d;}
+ window.abrirAccesoUsuarioSEC=async id=>{
+  if(abriendo)return;if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))return;abriendo=true;
+  let panel=document.getElementById('acceso-usuario-directo-sec');if(!panel){panel=document.createElement('section');panel.id='acceso-usuario-directo-sec';panel.style.cssText='margin:24px 0;padding:20px;border:1px solid #c8d5e2;border-radius:12px;background:#fff';panel.innerHTML='<h2>Acceso y contraseña</h2><button type="button" data-cerrar-accesos>Cerrar administración de acceso</button><p>Elegí una contraseña nueva. La anterior no se puede consultar. El perfil de la persona se conserva.</p><div data-panel-accesos></div>';document.getElementById('tablaUsuarios').closest('table').after(panel);panel.querySelector('[data-cerrar-accesos]').onclick=()=>{panel.remove();};}
+  panel.hidden=false;const host=panel.querySelector('[data-panel-accesos]');host.textContent='Consultando el acceso de esta persona…';panel.scrollIntoView({block:'start',behavior:'smooth'});
+  try{const actor=await window.secUsuarioAdministracionLista;if(!actor||actor.rol!=='ADMIN')throw Error('Solo administración puede configurar contraseñas.');await script('sec-usuarios-sectores-empresa.js?v=20261121-1',()=>typeof window.formularioUsuarioSectoresEmpresaSEC==='function');await script('sectores-usuarios-sec.js?v=20261118-1',()=>typeof window.formularioSectoresSEC==='function');await script('sec-usuarios-panel.js?v=20261207-acceso-directo',()=>typeof window.mostrarPanelUsuariosSEC==='function');if(!panel.isConnected)return;await window.mostrarPanelUsuariosSEC(host,{...actor,empresa:actor.empresa_codigo||actor.empresa},pedir,()=>{location.href='index.html';},{usuario_id:id,abrir_clave:true});}
+  catch(e){if(panel.isConnected){host.textContent=e.message;host.setAttribute('role','alert');}}
+  finally{abriendo=false;}
+ };
+})();

@@ -24,4 +24,4 @@ window.gm_authFailure=function(){mensaje('Google Maps no pudo autorizar el mapa.
 window.iniciarSafeMapa=function(){mapa=new google.maps.Map(document.getElementById('mapa'),{center:{lat:-34.6,lng:-58.5},zoom:10,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,gestureHandling:'greedy'});trafico=new google.maps.TrafficLayer({autoRefresh:true});trafico.setMap(mapa);renderizar(true);iniciado=true;};
 function cargarGoogle(){if(!datos?.api_key){mensaje('Falta configurar Google Maps para mostrar el mapa.');return;}const script=document.createElement('script');script.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(datos.api_key)+'&v=weekly&loading=async&callback=iniciarSafeMapa';script.async=true;script.onerror=()=>mensaje('No se pudo cargar Google Maps. Revisá la conexión.');document.head.append(script);}
 if(datos)cargarGoogle();
-</script><script src="safe-conductor-mapa.js?v=1.1.0"></script></body></html>
+</script><script src="safe-conductor-mapa.js?v=1.1.1"></script></body></html>

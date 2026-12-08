@@ -1,0 +1,5 @@
+.safe-altura-vivo {padding:.65rem .9rem;margin:.55rem 0;border:1px solid #d4dee6;border-radius:.6rem;background:#f7f9fc;color:#1b2631}
+.safe-altura-vivo.con-avisos {background:#fff0da;border:2px solid #9d390b;color:#52210a}
+.safe-altura-vivo button {margin-left:.5rem}
+.safe-altura-vivo ul:empty {display:none}
+.safe-altura-llamada {position:fixed;inset:1rem 1rem auto auto;margin:0;max-width:min(33rem,90vw);padding:1.1rem;border:0;border-radius:.65rem;background:#762400;color:#fff;font:700 1.12rem/1.5 system-ui;z-index:9999;box-shadow:0 3px 16px #0005;pointer-events:none}

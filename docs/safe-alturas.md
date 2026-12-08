@@ -3,4 +3,6 @@ En **Operación logística → Planificación**, calculá una propuesta e ingres
 
 La app consulta un catálogo local: **no envía la altura ni el itinerario a ilovay u OpenStreetMap**. El catálogo incluye puntos de Argentina, no todos los pasos. Datos © colaboradores de OpenStreetMap, [ODbL](https://www.openstreetmap.org/copyright), vía la [capa pública de ilovay](https://www.ilovay.com/es/bridges/argentina). La fecha es de descarga, no de medición. Actualizar con `node scripts/actualizar-alturas-safe.cjs`; si la copia supera 30 días o no está disponible, la pantalla avisa y no muestra un resultado de comparación. Antes de habilitar el uso operativo, cotejar un recorrido conocido con Logística y la señalización pertinente.
 
+La primera vista agrupa candidatos cercanos entre sí a lo largo de la ruta en tramos de hasta 250 m. Destaca límites iguales o inferiores a la altura cargada, diferencias de hasta 20 cm y registros sin altura. Los 20 cm son un filtro de prioridad visual, no un criterio de paso seguro. Dos puntos del mismo tramo pueden ser cruces distintos. Los demás registros quedan en un detalle plegado.
+
 Prueba local: `node --test tests/safe-alturas.test.cjs`.

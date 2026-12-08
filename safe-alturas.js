@@ -1,6 +1,6 @@
 'use strict';
 (function(){
- const R=30, CELL=1000, DAY=86400000, MAX_AGE=30;
+ const R=30, CELL=1000, DAY=86400000, MAX_AGE=30, PRIORIDAD_CM=20, TRAMO_M=250;
  function decodificar(valor){
   if(typeof valor!=='string'||!valor.length||valor.length>160000)return [];
   let i=0,lat=0,lng=0;const out=[];
@@ -24,7 +24,7 @@
  }
  // Approximate distance for proximity screening only. A nearby point can be on a different road or lane.
  function buscar(ruta, catalogo, alto, hoy=Date.now()){
-  const base={estado:'sin_verificar',puntos:[],total:0,fecha:null};
+  const base={estado:'sin_verificar',puntos:[],tramos:[],otros:[],total:0,fecha:null};
   if(!Array.isArray(ruta)||ruta.length<2)return {...base,motivo:'Calculá primero el recorrido.'};
   if(!catalogo||!Array.isArray(catalogo.puntos)||!catalogo.puntos.length)return {...base,motivo:'El catálogo no está disponible.'};
   const fecha=catalogo.actualizado, t=Date.parse(fecha);
@@ -41,8 +41,9 @@
   if(!compatibles.length)return {...base,fecha,motivo:'El catálogo no contiene puntos válidos.'};
   const encontrados=new Map();
   let [ax,ay]=xy(ruta[0]);
+  let recorridoM=0;
   for(let i=1;i<ruta.length;i++){
-   const [bx,by]=xy(ruta[i]),dx=bx-ax,dy=by-ay,d2=dx*dx+dy*dy;
+   const [bx,by]=xy(ruta[i]),dx=bx-ax,dy=by-ay,d2=dx*dx+dy*dy,largo=Math.sqrt(d2);
    const l=Math.floor((Math.min(ax,bx)-R)/CELL),r=Math.floor((Math.max(ax,bx)+R)/CELL),b=Math.floor((Math.min(ay,by)-R)/CELL),t=Math.floor((Math.max(ay,by)+R)/CELL);
    const lotes=[];
    if((r-l+1)*(t-b+1)>1000)lotes.push(compatibles);
@@ -52,17 +53,28 @@
     const dist=Math.hypot(x-ax-frac*dx,y-ay-frac*dy);
     if(dist>R)continue;
     const key=p.join('|'),prev=encontrados.get(key);
-    if(!prev||dist<prev.dist)encontrados.set(key,{dist,lat:p[0],lng:p[1],limite:Number.isFinite(p[2])?p[2]:null});
+    if(!prev||dist<prev.dist)encontrados.set(key,{dist,km:(recorridoM+frac*largo)/1000,lat:p[0],lng:p[1],limite:Number.isFinite(p[2])?p[2]:null});
    }
-   ax=bx;ay=by;
+   ax=bx;ay=by;recorridoM+=largo;
   }
   for(const p of encontrados.values()){
-   const estado=p.limite===null?'sin_altura':alto===null?'sin_altura_equipo':alto>=p.limite?'posible_incompatibilidad':'consultar';
-   puntos.push({...p,estado});
+   const margen=p.limite===null||alto===null?null:Math.round((p.limite-alto)*100);
+   const estado=p.limite===null?'sin_altura':alto===null?'sin_altura_equipo':margen<=0?'posible_incompatibilidad':margen<=PRIORIDAD_CM?'margen_critico':'consultar';
+   puntos.push({...p,margen,estado});
   }
-  const orden={posible_incompatibilidad:0,sin_altura:1,sin_altura_equipo:2,consultar:3};
-  puntos.sort((a,b)=>orden[a.estado]-orden[b.estado]||a.dist-b.dist);
-  return {...base,fecha,puntos:puntos.slice(0,30),total:puntos.length,motivo:alto===null?'Ingresá la altura real del equipo cargado.':puntos.length?'Confirmá que los puntos correspondan a tu calle y sentido de circulación.':'Sin puntos registrados cerca del trazado. No confirma el paso.'};
+  if(alto===null)return {...base,fecha,total:puntos.length,motivo:'Ingresá la altura real del equipo cargado para priorizar la revisión.'};
+  const rango={posible_incompatibilidad:0,margen_critico:1,sin_altura:2};
+  const tramos=[],otros=[];
+  puntos.sort((a,b)=>a.km-b.km||a.dist-b.dist);
+  for(const p of puntos){
+   if(!Object.hasOwn(rango,p.estado)){otros.push(p);continue;}
+   let tramo=tramos.at(-1);
+   if(!tramo||(p.km-tramo.desde)*1000>TRAMO_M){tramo={desde:p.km,hasta:p.km,puntos:[]};tramos.push(tramo);}
+   tramo.hasta=p.km;tramo.puntos.push(p);
+  }
+  for(const t of tramos)t.prioritario=[...t.puntos].sort((a,b)=>rango[a.estado]-rango[b.estado]||(a.margen??Infinity)-(b.margen??Infinity)||a.dist-b.dist)[0];
+  // Keep all candidates. Grouping is only visual, not a claim they are the same crossing.
+  return {...base,fecha,puntos,tramos,otros,total:puntos.length,motivo:tramos.length?'Revisá con Logística los tramos prioritarios. Los registros pueden ser de una vía o un sentido distinto.':puntos.length?'El catálogo no señaló candidatos prioritarios. Esto no confirma el paso.':'Sin puntos registrados cerca del trazado. Esto no confirma el paso.'};
  }
  let datosAlturas;
  function cargarAlturas(){
@@ -89,14 +101,25 @@
    const catalogo=await cargarAlturas();
    if(revision!==secuencia||!host.isConnected)return;
    const res=buscar(ruta,catalogo,alto);
-   const labels={posible_incompatibilidad:'Posible incompatibilidad',sin_altura:'Altura sin dato',sin_altura_equipo:'Falta altura del equipo',consultar:'Confirmar calle y sentido'};
-   const puntos=res.puntos.map(x=>{
+   const labels={posible_incompatibilidad:'Posible incompatibilidad',margen_critico:'Margen crítico',sin_altura:'Altura sin dato',consultar:'Límite registrado'};
+   const diferencia=x=>x.margen===null?'':x.margen===0?' · sin margen':x.margen<0?' · '+n(-x.margen)+' cm por debajo del equipo':' · '+n(x.margen)+' cm de margen teórico';
+   const detalle=x=>{
     const url='https://www.openstreetmap.org/?mlat='+x.lat+'&mlon='+x.lng+'#map=19/'+x.lat+'/'+x.lng;
-    return '<li><strong>'+esc(labels[x.estado])+'</strong> · '+(x.limite===null?'sin altura registrada':esc(n(x.limite))+' m')+' · <a href="'+esc(url)+'" rel="noopener noreferrer" target="_blank">Ver punto</a></li>';
+    return '<li>km '+n(x.km)+' · '+(x.limite===null?'sin altura registrada':n(x.limite)+' m'+diferencia(x))+' · <a href="'+esc(url)+'" rel="noopener noreferrer" target="_blank">Ver punto</a></li>';
+   };
+   const tramos=res.tramos.map(t=>{
+    const p=t.prioritario,l=t.puntos.length,k=t.desde===t.hasta?'km '+n(t.desde):'km '+n(t.desde)+' a '+n(t.hasta);
+    const sinDato=t.puntos.filter(x=>x.estado==='sin_altura').length;
+    return '<details><summary><strong>'+labels[p.estado]+'</strong> · '+k+
+     (p.limite===null?'':' · '+n(p.limite)+' m'+diferencia(p))+
+     ' · '+l+(l===1?' registro':' registros')+
+     (sinDato&&p.estado!=='sin_altura'?' ('+sinDato+' sin altura)':'')+
+     '</summary><ul>'+t.puntos.map(detalle).join('')+'</ul></details>';
    }).join('');
    salida.innerHTML='<p><strong>Recorrido sin verificar.</strong> '+esc(res.motivo)+'</p>'+
-    (res.fecha?'<p>Copia del '+esc(res.fecha)+'. Los puntos cercanos pueden corresponder a otra calle, carril o sentido.</p>':'')+
-    (puntos?'<ul>'+puntos+'</ul>':'')+(res.total>res.puntos.length?'<p>Se muestran los primeros '+res.puntos.length+' de '+res.total+' puntos cercanos.</p>':'');
+    (res.total?'<p>'+res.total+' registros cercanos · '+(alto===null?'ingresá la altura para ver las prioridades':res.tramos.length+' tramos prioritarios')+'.</p>':'')+tramos+
+    (res.otros.length?'<details><summary>Otros registros del catálogo ('+res.otros.length+')</summary><ul>'+res.otros.map(detalle).join('')+'</ul></details>':'')+
+    (res.fecha?'<p>Copia del '+esc(res.fecha)+'. Hasta 20 cm de diferencia se destacan solo para ordenar la revisión, no como margen de seguridad.</p>':'');
   }
   altura.oninput=mostrar;
   altura.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();mostrar();}};

@@ -22,7 +22,8 @@ test('sin coincidencias, datos frescos o altura del equipo nunca declara el paso
  assert.equal(buscar(ruta,{...datos,puntos:[D]},4.1,hoy).estado,'sin_verificar');
  assert.equal(buscar(ruta,{...datos,actualizado:'2026-10-01'},4.1,hoy).total,0);
  assert.equal(buscar(ruta,null,4.1,hoy).estado,'sin_verificar');
- assert.equal(buscar(ruta,datos,null,hoy).puntos[1].estado,'sin_altura_equipo');
+ assert.equal(buscar(ruta,datos,null,hoy).total,3);
+ assert.equal(buscar(ruta,datos,null,hoy).tramos.length,0);
 });
 test('la copia real señala una restricción de AMBA en un trazado de prueba que cruza sus coordenadas',()=>{
  const real=require('../assets/datos/safe-alturas-ar.json');
@@ -31,4 +32,23 @@ test('la copia real señala una restricción de AMBA en un trazado de prueba que
  const [lat,lng,h]=p;
  const r=buscar([[lat,lng-.0001],[lat,lng+.0001]],real,4.1,hoy);
  assert.ok(r.puntos.some(x=>x.lat===lat&&x.lng===lng&&x.limite===h&&x.estado==='posible_incompatibilidad'));
+});
+
+test('4,09 m frente a 4,10 m muestra 1 cm de margen crítico y agrupa registros vecinos',()=>{
+ const d={actualizado:datos.actualizado,puntos:[...Array.from({length:14},(_,i)=>[-34.6,-58.49+i*.00008,4.1]),[-34.6,-58.489,null],[-34.6,-58.485,4.08],[-34.6,-58.45,5.1]]};
+ const r=buscar(ruta,d,4.09,hoy);
+ assert.equal(r.estado,'sin_verificar');
+ assert.equal(r.total,17);assert.equal(r.tramos.length,2);
+ assert.equal(r.tramos[0].puntos.length,15);
+ assert.equal(r.tramos[0].prioritario.estado,'margen_critico');
+ assert.equal(r.tramos[0].prioritario.margen,1);
+ assert.equal(r.tramos[1].prioritario.estado,'posible_incompatibilidad');
+ assert.equal(r.otros.length,1);
+});
+test('ningún límite crítico se pierde al superar 30 registros',()=>{
+ const puntos=Array.from({length:90},(_,i)=>[-34.6,-58.49+i*.0008,i===89?3:5.1]);
+ const r=buscar(ruta,{actualizado:datos.actualizado,puntos},4.09,hoy);
+ assert.equal(r.otros.length,89);assert.equal(r.tramos.length,1);
+ assert.equal(r.tramos[0].prioritario.limite,3);
+ assert.equal(r.total,90);
 });

@@ -1,0 +1,6 @@
+# Safe: alerta de altura antes de despachar
+En **Operación logística → Planificación**, calculá una propuesta e ingresá la altura en metros del equipo cargado. El control compara el trazado sugerido con puntos de altura registrados a hasta 30 m. El resultado es orientativo, no valida la calle, el carril, el sentido, permisos ni el paso físico; tampoco autoriza un viaje. Un cambio de paradas o de equipo requiere recalcular. La altura ingresada es temporal para la propuesta abierta. En Viajes y entregas → Ver recorrido puede revisarse nuevamente. No se modifica el navegador del conductor.
+
+La app consulta un catálogo local: **no envía la altura ni el itinerario a ilovay u OpenStreetMap**. El catálogo incluye puntos de Argentina, no todos los pasos. Datos © colaboradores de OpenStreetMap, [ODbL](https://www.openstreetmap.org/copyright), vía la [capa pública de ilovay](https://www.ilovay.com/es/bridges/argentina). La fecha es de descarga, no de medición. Actualizar con `node scripts/actualizar-alturas-safe.cjs`; si la copia supera 30 días o no está disponible, la pantalla avisa y no muestra un resultado de comparación. Antes de habilitar el uso operativo, cotejar un recorrido conocido con Logística y la señalización pertinente.
+
+Prueba local: `node --test tests/safe-alturas.test.cjs`.

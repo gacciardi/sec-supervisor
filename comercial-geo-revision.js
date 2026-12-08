@@ -9,7 +9,7 @@
  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><label>Ruta <select data-ruta><option value="">Todo el padrón activo</option></select></label><button type="button" data-iniciar>Iniciar diagnóstico</button><button type="button" data-actualizar>Actualizar</button></div>
  <p role="status" aria-live="polite" data-status></p><p data-resumen></p><div data-acciones style="display:flex;gap:12px;flex-wrap:wrap"></div>
  <div data-confirmacion style="padding:12px;background:#fff4cc;margin:12px 0;display:none"><p data-confirmacion-texto></p><button type="button" data-confirmar>Confirmar</button> <button type="button" data-cancelar>Cancelar</button></div>
- <div style="display:flex;gap:12px;flex-wrap:wrap;margin:15px 0"><label>Resultado <select data-filtro><option value="">Todos</option><option value="PENDIENTE">Pendientes</option><option value="APTO">Listos para corregir en lote</option><option value="PROTEGIDO">Protegidos</option><option value="REVISAR">Revisión necesaria</option><option value="COINCIDE">Coinciden</option><option value="APLICADO">Aplicados</option><option value="OMITIDO">Omitidos</option><option value="REVERTIDO">Revertidos</option><option value="NO_REVERTIDO">Reversión protegida</option></select></label>
+ <div style="display:flex;gap:12px;flex-wrap:wrap;margin:15px 0"><label>Resultado <select data-filtro><option value="">Todos</option><option value="DIFERENCIA">Diferencias mayores a 100 m</option><option value="PENDIENTE">Pendientes</option><option value="APTO">Listos para corregir en lote</option><option value="PROTEGIDO">Protegidos</option><option value="REVISAR">Revisión necesaria</option><option value="COINCIDE">Coinciden</option><option value="APLICADO">Aplicados</option><option value="OMITIDO">Omitidos</option><option value="REVERTIDO">Revertidos</option><option value="NO_REVERTIDO">Reversión protegida</option></select></label>
  <input data-buscar aria-label="Buscar en el diagnóstico" placeholder="Código, nombre o dirección"><button type="button" data-exportar>Descargar diagnóstico CSV</button></div>
  <div data-tabla style="max-height:45vh;overflow:auto"></div><p><button type="button" data-anterior>Anterior</button> <span data-pagina></span> <button type="button" data-siguiente>Siguiente</button></p>
  <p style="font-size:13px">Ubicaciones propuestas por <b>Google Maps</b>. La dirección del maestro se conserva. Los puntos protegidos por historial o por cliente encontrado no generan consultas a Google.</p>`;
@@ -36,7 +36,7 @@
  function pintar(d){
  datos=d;proceso=d.proceso;const r=d.resumen||{};
  el('status').textContent=proceso?`${nombres[proceso.estado]||proceso.estado}. ${proceso.detalle}`:'Todavía no hay un diagnóstico. Elegí una ruta para comenzar.';
- el('resumen').textContent=Object.entries(r).map(([k,v])=>`${nombres[k]||k}: ${v}`).join(' · ');
+ const p=d.protecciones;el('resumen').textContent=(p?`${p.total} clientes · ${p.encontrados} encontrados en verde · ${p.corregidos} con correcciones registradas · ${p.diferencias} diferencias mayores a 100 m. `:'')+Object.entries(r).map(([k,v])=>`${nombres[k]||k}: ${v}`).join(' · ');
  tabla(d.filas||[]);el('pagina').textContent=`${d.total?offset+1:0} a ${Math.min(offset+100,d.total||0)} de ${d.total||0}`;el('anterior').disabled=offset===0;el('siguiente').disabled=offset+100>=(d.total||0);el('exportar').disabled=!proceso;
  const activo=proceso&&['DIAGNOSTICANDO','PAUSADO','APLICANDO','REVERTIENDO'].includes(proceso.estado);el('iniciar').disabled=!!activo;
  el('acciones').replaceChildren();if(!proceso)return;

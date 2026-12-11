@@ -32,7 +32,8 @@
 
 <div class="container">
 
-  <h2>Nuevo usuario</h2>
+  <section id="guia-alta-pdi" hidden style="padding:20px;background:#e8f5f2;border:1px solid #087c74;border-radius:12px;margin-bottom:20px"><h2>Crear inspector PDI de Safe</h2><p><strong>1.</strong> Completá nombre, apellido y legajo. El sector PDI y el perfil OPERADOR ya estarán seleccionados.</p><p><strong>2.</strong> Presioná Crear inspector PDI.</p><p><strong>3.</strong> Se abrirá Acceso / contraseña para que configures su clave. El inspector ingresará con su legajo.</p><p><a href="safe-pdi-inspector.html" target="_blank" rel="noopener">Ingreso del inspector desde el celular ↗</a></p></section>
+  <h2 id="titulo-nuevo-usuario">Nuevo usuario</h2>
 
   <div class="filters">
     <input id="nombre" placeholder="Nombre">
@@ -96,9 +97,9 @@ function formatearHora(valor) {
 }
 
 let sectoresUsuariosPromesaSEC;
-function cargarSectoresUsuarioSEC(){if(!sectoresUsuariosPromesaSEC)sectoresUsuariosPromesaSEC=(async()=>{const r=await fetch(API+'/distribucion/acceso/sectores-empresa',{headers:headersUsuariosSEC()});if(!r.ok)throw Error('No se pudieron consultar los sectores de esta empresa');const sectores=await r.json(),selector=document.getElementById('sectorUsuario');selector.replaceChildren();for(const s of sectores){const o=document.createElement('option');o.value=s.id;o.textContent=s.nombre;selector.appendChild(o);}const origen=new URLSearchParams(location.search).get('origen_sector'),preferido=sectores.find(s=>s.id===origen)||sectores.find(s=>s.codigo.toUpperCase()==='COMERCIAL')||sectores[0];if(preferido){selector.value=preferido.id;document.getElementById('rol').value=preferido.codigo.toUpperCase()==='COMERCIAL'?'VENDEDOR':'OPERADOR';}else{selector.innerHTML='<option value="">Primero creá un sector de esta empresa</option>';document.querySelector('[onclick="crearUsuario()"]').disabled=true;}return sectores;})();return sectoresUsuariosPromesaSEC;}
+function cargarSectoresUsuarioSEC(){if(!sectoresUsuariosPromesaSEC)sectoresUsuariosPromesaSEC=(async()=>{const r=await fetch(API+'/distribucion/acceso/sectores-empresa',{headers:headersUsuariosSEC()});if(!r.ok)throw Error('No se pudieron consultar los sectores de esta empresa');const sectores=await r.json(),selector=document.getElementById('sectorUsuario');selector.replaceChildren();for(const s of sectores){const o=document.createElement('option');o.value=s.id;o.textContent=s.nombre;selector.appendChild(o);}const origen=new URLSearchParams(location.search).get('origen_sector'),altaPDI=new URLSearchParams(location.search).get('alta')==='pdi',preferido=(altaPDI?sectores.find(s=>s.codigo.toUpperCase()==='PDI'):sectores.find(s=>s.id===origen))||sectores.find(s=>s.codigo.toUpperCase()==='COMERCIAL')||sectores[0];if(altaPDI){if(!preferido||preferido.codigo.toUpperCase()!=='PDI')throw Error('No se encontró el sector PDI en esta empresa.');selector.disabled=true;document.getElementById('rol').disabled=true;document.getElementById('guia-alta-pdi').hidden=false;document.getElementById('titulo-nuevo-usuario').textContent='Datos del inspector';document.querySelector('[onclick="crearUsuario()"]').textContent='Crear inspector PDI';document.getElementById('alertaLoginActiva').value='false';document.querySelectorAll('nav a').forEach(a=>a.hidden=true);const volver=document.createElement('a');volver.href='administracion.html?seccion=usuarios';volver.textContent='Volver a Usuarios y sectores';document.querySelector('nav').appendChild(volver);}if(preferido){selector.value=preferido.id;document.getElementById('rol').value=preferido.codigo.toUpperCase()==='COMERCIAL'?'VENDEDOR':'OPERADOR';}else{selector.innerHTML='<option value="">Primero creá un sector de esta empresa</option>';document.querySelector('[onclick="crearUsuario()"]').disabled=true;}return sectores;})();return sectoresUsuariosPromesaSEC;}
 async function cargarUsuarios() {
- const actor=await window.secUsuarioAdministracionLista;if(!actor)return;await cargarSectoresUsuarioSEC();
+ const actor=await window.secUsuarioAdministracionLista;if(!actor)return;if(new URLSearchParams(location.search).get('alta')==='pdi'&&String(actor.empresa_codigo||actor.empresa).toLowerCase()!=='safe'){document.getElementById('cantidadUsuarios').textContent='Elegí Safe en Configuración → Usuarios y sectores → Crear inspector PDI.';document.querySelector('[onclick="crearUsuario()"]').disabled=true;return;}await cargarSectoresUsuarioSEC();
   const contextoSector=new URLSearchParams(location.search).has('origen_sector');
   const usuarios = await fetch(`${API}/usuarios/administracion?origen=${contextoSector?'sector':'comercial'}`,{headers:headersUsuariosSEC()}).then(r => r.json());
 
@@ -180,8 +181,7 @@ async function crearUsuario() {await cargarSectoresUsuarioSEC();if(!document.get
     return;
   }
 
-  alert("Usuario creado");
-  cargarUsuarios();
+  if(new URLSearchParams(location.search).get("alta")==="pdi"){await cargarUsuarios();await abrirAccesoUsuarioSEC(datos.usuario.id);}else{alert("Usuario creado");cargarUsuarios();}
 }
 
 async function guardarUsuario(id) {
@@ -238,4 +238,6 @@ cargarUsuarios();
 
 </body>
 </html>
+
+
 

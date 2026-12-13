@@ -609,7 +609,7 @@ function mostrarMensaje(
   const elemento =
     document.getElementById("mensaje");
 
-  elemento.textContent = texto;
+  elemento.textContent = textoPersonaPlanSEC(texto);
 
   elemento.className =
     "mensaje-plan " + tipo;
@@ -671,6 +671,17 @@ function formatearDuracion(segundos) {
   return minutos + " min";
 }
 
+
+function textoPersonaPlanSEC(texto) {
+  if (String(window.secEmpresaComercial?.codigo || "").toLowerCase() !== "safe") return texto;
+  return String(texto).replace(/\bVendedores\b/g,"Choferes").replace(/\bvendedores\b/g,"choferes").replace(/\bVendedor\b/g,"Chofer").replace(/\bvendedor\b/g,"chofer");
+}
+function actualizarTextosPersonaPlanSEC() {
+  for (const selector of ['header p','nav a[href^="dashboard-vendedores.html"]','.container > h2','label[for="vendedorSelect"]','#vendedorSelect option[value=""]','.dato-ruta:first-child span']) {
+    document.querySelectorAll(selector).forEach(e => { e.textContent = textoPersonaPlanSEC(e.textContent); });
+  }
+}
+
 async function cargarVendedores() {
 
   try {
@@ -713,7 +724,7 @@ async function cargarVendedores() {
 
     select.innerHTML =
       '<option value="">' +
-      'Seleccionar vendedor' +
+      textoPersonaPlanSEC('Seleccionar vendedor') +
       '</option>' +
 
       vendedores.map(function(vendedor) {
@@ -944,7 +955,7 @@ function renderizarPlan(datos) {
   const nombreVendedor =
     vendedor.vendedor ||
     vendedor.nombre ||
-    "Vendedor";
+    textoPersonaPlanSEC("Vendedor");
 
   const rutasDelDia =
     Array.from(
@@ -1330,6 +1341,8 @@ function renderizarPlan(datos) {
 }
 
 async function iniciar() {
+  await secEmpresaPreparada;
+  actualizarTextosPersonaPlanSEC();
 
   document.getElementById(
     "fechaSelect"

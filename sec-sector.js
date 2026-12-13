@@ -20,6 +20,14 @@
   if(empresa.logo&&/^data:image\/(png|jpeg|webp);base64,/.test(empresa.logo)){logo.src=empresa.logo;logo.alt='Logo de '+empresa.nombre;}
   estado.textContent='';estado.hidden=true;
   await cargarTarjetasMenuSEC(host,{id:s.id});
+  if(String(empresa.codigo).toLowerCase()==='safe'){
+   for(const a of host.querySelectorAll('a[href]')){
+    const u=new URL(a.href,location.href),h=a.querySelector('h3'),p=a.querySelector('p');
+    if(u.pathname.endsWith('/clientes.html')){u.pathname=s.id==='7f890790-c2e7-4a91-9f4a-ab8cab766706'?'/safe-warehouse.html':'/safe-logistica.html';u.searchParams.set('vista','clientes');u.searchParams.set('seccion','concesionarias');a.href=u.href;if(p)p.textContent='Alta, edición y búsqueda de concesionarias de Safe.';}
+    if(h)h.textContent=h.textContent.replace(/vendedores/gi,'choferes');
+    if(p)p.textContent=p.textContent.replace(/vendedores/gi,'choferes').replace(/vendedor/g,'chofer');
+   }
+  }
   if(!host.children.length){estado.hidden=false;estado.textContent='Todavía no hay tarjetas disponibles para este sector y tu perfil.';}
  }catch(e){host.replaceChildren();estado.hidden=false;estado.textContent=e.message;}
 })();

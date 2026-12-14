@@ -1,7 +1,7 @@
 ﻿<!DOCTYPE html>
 <html lang="es">
 <head>
-<script src="sec-sector-comercial.js?v=20261213-clientes-pantalla"></script>
+<script src="sec-sector-comercial.js?v=20261214-choferes-interplanta"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -673,7 +673,7 @@ function formatearDuracion(segundos) {
 
 
 function textoPersonaPlanSEC(texto) {
-  if (String(window.secEmpresaComercial?.codigo || "").toLowerCase() !== "safe") return texto;
+  if (!["safe","interplanta"].includes(String(window.secEmpresaComercial?.codigo || "").toLowerCase())) return texto;
   return String(texto).replace(/\bVendedores\b/g,"Choferes").replace(/\bvendedores\b/g,"choferes").replace(/\bVendedor\b/g,"Chofer").replace(/\bvendedor\b/g,"chofer");
 }
 function actualizarTextosPersonaPlanSEC() {

@@ -20,11 +20,11 @@
   if(empresa.logo&&/^data:image\/(png|jpeg|webp);base64,/.test(empresa.logo)){logo.src=empresa.logo;logo.alt='Logo de '+empresa.nombre;}
   estado.textContent='';estado.hidden=true;
   await cargarTarjetasMenuSEC(host,{id:s.id});
-  if(String(empresa.codigo).toLowerCase()==='safe'){
+  if(['safe','interplanta'].includes(String(empresa.codigo).toLowerCase())){
    for(const a of host.querySelectorAll('a[href]')){
     const u=new URL(a.href,location.href),h=a.querySelector('h3'),p=a.querySelector('p');
-    if(u.pathname.endsWith('/clientes.html')){if(p)p.textContent='Alta, edición y búsqueda de los clientes de Safe.';}
-    if(h)h.textContent=h.textContent.replace(/vendedores/gi,'choferes');
+    if(String(empresa.codigo).toLowerCase()==='safe'&&u.pathname.endsWith('/clientes.html')){if(p)p.textContent='Alta, edición y búsqueda de los clientes de Safe.';}
+    if(h)h.textContent=h.textContent.replace(/Vendedores/g,'Choferes').replace(/vendedores/g,'choferes').replace(/Vendedor/g,'Chofer').replace(/vendedor/g,'chofer');
     if(p)p.textContent=p.textContent.replace(/vendedores/gi,'choferes').replace(/vendedor/g,'chofer');
    }
   }

@@ -32,7 +32,7 @@ tarea(async()=>{
  if(empresaFijaSEC){
   const e=await pedir('/acceso/empresa/'+encodeURIComponent(empresaFijaSEC));
   document.querySelector('.marca h1').textContent=e.nombre;document.querySelector('.marca h1').style.cssText='font-size:28px;letter-spacing:normal';document.querySelector('.marca p').textContent='Ingreso a SEC';document.title='SEC · '+e.nombre;
-  if(e.logo){const img=document.querySelector('.logo-marca-sec');img.src=e.logo;img.alt=e.nombre;img.hidden=false;img.style.background='white';}
+  const logoIngresoSEC=e.logo||(String(e.codigo).toLowerCase()==='rebesa'?'assets/logo-rebesa.jpg':null);if(logoIngresoSEC){const img=document.querySelector('.logo-marca-sec');img.src=logoIngresoSEC;img.alt=e.nombre;img.hidden=false;img.style.background='white';}
   window.dispatchEvent(new CustomEvent('sec-empresa-ingreso',{detail:e}));
  }
  const navegacion=performance.getEntriesByType('navigation')[0]?.type;

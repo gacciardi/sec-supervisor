@@ -1,0 +1,18 @@
+{
+  "id": "/ingreso/rebesa/",
+  "name": "SEC · REBESA",
+  "short_name": "SEC Rebesa",
+  "start_url": "/ingreso/rebesa/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#12243d",
+  "icons": [
+    {
+      "src": "/assets/logo-sec-sin-b.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "/ingreso/safe/",
+  "name": "SEC · Safe Logistic S.A.",
+  "short_name": "SEC Safe",
+  "start_url": "/ingreso/safe/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#12243d",
+  "icons": [
+    {
+      "src": "/assets/logo-sec-sin-b.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

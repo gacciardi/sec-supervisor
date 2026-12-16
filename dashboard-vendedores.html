@@ -29,7 +29,7 @@
 
 <div class="container">
 
-  <div id="panelAlertas"></div>
+  <div id="panelAlertas" role="status"></div><p id="estadoDashboard" role="status" aria-live="polite">Cargando rendimiento…</p>
 
   <h2>Rendimiento del día</h2>
 
@@ -54,11 +54,11 @@
 <script src="comercial-herramientas-core.js?v=20261201"></script>
 <script>
 const API = "https://sec-backend-gg4j.onrender.com";
-async function cargarAlertas() {
+const escaparDashboard=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function pedirListaDashboard(path){const r=await fetch(API+path,{cache:'no-store',signal:AbortSignal.timeout(20000)});const datos=await r.json();if(!r.ok)throw Error(datos.error||'SEC no pudo completar la consulta');if(!Array.isArray(datos))throw Error('SEC devolvió una respuesta incompleta');return datos;}
+async function cargarAlertas() {try{
 
-  const alertas =
-    await fetch(`${API}/dashboard/alertas-operativas`)
-    .then(r => r.json());
+  const alertas=await pedirListaDashboard('/dashboard/alertas-operativas');
 
   if (!alertas.length) {
     document.getElementById("panelAlertas").innerHTML = `
@@ -87,15 +87,15 @@ async function cargarAlertas() {
 
       ${alertas.map(a => `
         <div style="margin:8px 0;">
-          🔴 ${a.descripcion}
+          🔴 ${escaparDashboard(a.descripcion)}
         </div>
       `).join("")}
     </div>
   `;
-}
+}catch(e){document.getElementById('panelAlertas').innerHTML='<p role="alert" style="color:#991b1b">No se pudieron consultar las alertas. '+escaparDashboard(e.name==='TimeoutError'?'SEC está demorando; se reintentará automáticamente.':e.message)+'</p>';}}
 
-async function cargarDashboard() {
-  const vendedores = await fetch(`${API}/dashboard/vendedores`).then(r => r.json());
+async function cargarDashboard() {try{
+  const vendedores = await pedirListaDashboard('/dashboard/vendedores');
 
   document.getElementById("tablaDashboard").innerHTML =
     ComercialCoreSEC.ordenarVendedores(vendedores).map(v => {
@@ -133,11 +133,11 @@ let ultimoGpsTexto = tiempoTranscurrido(v.ultimo_gps);
           <td>${v.legajo || ""}</td>
           <td>
             <a href="vendedor-detalle.html?id=${v.vendedor_id}">
-              ${v.vendedor}
+              ${escaparDashboard(v.vendedor)}
             </a>
           </td>
           <td>${ComercialCoreSEC.rutas(v).map(x=>String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))).join(", ") || "Sin ruta"}</td>
-          <td>${estado}</td>
+          <td>${escaparDashboard(estado)}</td>
           <td>${ultimoGpsTexto}</td>
           <td>${v.programados}</td>
           <td>${v.visitados}</td>
@@ -150,16 +150,14 @@ let ultimoGpsTexto = tiempoTranscurrido(v.ultimo_gps);
         </tr>
       `;
     }).join("");
-}
+  if(!vendedores.length)document.getElementById('tablaDashboard').innerHTML='<tr><td colspan="9">No hay vendedores activos para esta empresa.</td></tr>';
+  document.getElementById('estadoDashboard').textContent=vendedores.length+' personas · Actualizado: '+new Date().toLocaleTimeString('es-AR');
+}catch(e){document.getElementById('estadoDashboard').textContent='No se pudo actualizar el rendimiento. '+(e.name==='TimeoutError'?'SEC está demorando; se reintentará automáticamente.':e.message);}}
 
-cargarDashboard();
-cargarAlertas();
-cargarDashboard();
-
-setInterval(() => {
-  cargarAlertas();
-  cargarDashboard();
-}, 30000);
+let cargandoDashboard=false;
+async function actualizarDashboard(){if(cargandoDashboard)return;cargandoDashboard=true;try{await Promise.allSettled([cargarAlertas(),cargarDashboard()]);}finally{cargandoDashboard=false;}}
+actualizarDashboard();
+setInterval(actualizarDashboard,30000);
 </script>
 
 </body>

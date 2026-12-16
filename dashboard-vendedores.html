@@ -32,6 +32,7 @@
   <div id="panelAlertas" role="status"></div><p id="estadoDashboard" role="status" aria-live="polite">Cargando rendimiento…</p>
 
   <h2>Rendimiento del día</h2>
+  <p>Reportando GPS: último reporte dentro de los últimos 5 minutos. Después se indica GPS sin actualizar. El estado no confirma movimiento.</p>
 
   <table>
     <thead>
@@ -104,9 +105,10 @@ async function cargarDashboard() {try{
       if (v.cobertura >= 80) color = "#22c55e";
       else if (v.cobertura >= 50) color = "#f59e0b";
 
-      let estado = "⚫ Sin GPS";
-      if (v.llegada_actual) estado = "🟢 En cliente: " + v.cliente_actual;
-      else if (v.ultimo_gps) estado = "🔵 En tránsito";
+      const estados={SESION_CERRADA:'⚫ Sesión cerrada',GPS_DESACTUALIZADO:'🟠 GPS sin actualizar',SIN_GPS:'⚪ Sin GPS hoy',REPORTANDO:'🔵 Reportando GPS',EN_CLIENTE:'🟢 En cliente: '+(v.cliente_actual||'Cliente')};
+      const estado=estados[v.estado_seguimiento]||'Estado no disponible';
+      const cierre=v.estado_seguimiento==='SESION_CERRADA'&&v.cierre_sesion
+        ? '<br><small>Cierre: '+escaparDashboard(new Date(v.cierre_sesion).toLocaleTimeString('es-AR',{timeZone:'America/Argentina/Buenos_Aires',hour:'2-digit',minute:'2-digit'}))+'</small>' : '';
 
       function tiempoTranscurrido(fecha) {
   if (!fecha) return "Sin datos";
@@ -137,7 +139,7 @@ let ultimoGpsTexto = tiempoTranscurrido(v.ultimo_gps);
             </a>
           </td>
           <td>${ComercialCoreSEC.rutas(v).map(x=>String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))).join(", ") || "Sin ruta"}</td>
-          <td>${escaparDashboard(estado)}</td>
+          <td>${escaparDashboard(estado)}${cierre}</td>
           <td>${ultimoGpsTexto}</td>
           <td>${v.programados}</td>
           <td>${v.visitados}</td>

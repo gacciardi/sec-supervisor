@@ -7,3 +7,6 @@
 
 .pdi-dictado{margin:10px 0 4px}.pdi-dictado button{min-height:48px}.pdi-dictado button[aria-pressed=true]{background:#912f32;color:white}.pdi-dictado p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}.pdi-dictado button:disabled{cursor:default}@media print{.pdi-dictado{display:none}}
 
+
+.pdi-fotos-grid{display:flex;flex-wrap:wrap;gap:16px;margin:12px 0}.pdi-fotos-grid figure{margin:0;padding:10px;border:1px solid #ccd7e0;border-radius:8px;width:230px}.pdi-fotos-grid figcaption{font-weight:600}.pdi-foto-mini{display:block;width:180px;height:120px;object-fit:contain;cursor:zoom-in;margin:8px 0}.pdi-fotos input{font-size:14px}@media print{.pdi-fotos-grid figure{width:170px;break-inside:avoid}.pdi-foto-mini{width:145px;height:90px}.pdi-fotos label,.pdi-fotos [role=status]{display:none}}
+

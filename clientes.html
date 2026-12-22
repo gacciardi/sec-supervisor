@@ -1590,11 +1590,12 @@ secEmpresaPreparada.then(async empresa=>{
 <script>
 secEmpresaPreparada.then(async empresa=>{
  if(String(empresa.codigo).toLowerCase()==='safe')return;
- for(const src of ['comercial-clientes-control.js?v=20261201-utilizar2','comercial-geo-revision.js?v=20261222-preparar']){
+ for(const src of ['comercial-clientes-control.js?v=20261201-utilizar2','comercial-geo-revision.js?v=20261222-segunda']){
   await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.body.appendChild(s);});
  }
 });
 </script>
 </body>
 </html>
+
 

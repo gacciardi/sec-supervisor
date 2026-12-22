@@ -103,6 +103,11 @@ const params =
 
 const clienteId =
   params.get("id");
+const revisionGeo=params.get('revision_geo');
+const retornoClientes=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(revisionGeo||'')?'clientes.html?revision_geo='+encodeURIComponent(revisionGeo):'clientes.html';
+if(retornoClientes!=='clientes.html'){
+ const volver=document.querySelector('nav a');volver.href=retornoClientes;volver.textContent='← Volver al listado para ubicar a mano';
+}
 
 let cliente = null;
 let mapa = null;
@@ -150,7 +155,7 @@ async function cargarCliente() {
     }
 
     document.getElementById("nombreCliente").textContent =
-      cliente.nombre || "Cliente";
+      [cliente.codigo_cliente,cliente.nombre].filter(Boolean).join(' · ') || "Cliente";
 
     document.getElementById("direccionCliente").textContent =
       direccionBusqueda();
@@ -496,7 +501,7 @@ async function guardarUbicacion() {
     );
 
     window.location.href =
-      "clientes.html";
+      retornoClientes;
 
   } catch (error) {
     console.error(

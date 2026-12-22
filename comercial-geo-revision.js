@@ -17,7 +17,7 @@
  document.body.append(dlg);const el=n=>dlg.querySelector('[data-'+n+']');
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const nombres={DIAGNOSTICANDO:'Comparando direcciones',DIAGNOSTICADO:'Diagnóstico terminado',PAUSADO:'Pausado',APLICANDO:'Aplicando correcciones',REVERTIENDO:'Recuperando ubicaciones anteriores',FINALIZADO:'Terminado',APTO:'Listo para lote',CANDIDATO:'Revisión especial',PROTEGIDO:'Protegido',PENDIENTE:'Pendiente',REVISAR:'Revisar',COINCIDE:'Coincide',PROGRAMADO:'Por aplicar',APLICADO:'Aplicado',OMITIDO:'Omitido',REVERTIR:'Por revertir',REVERTIDO:'Revertido',NO_REVERTIDO:'Se conserva cambio posterior'};
- let proceso=null,datos=null,offset=0,timer,busquedaTimer,version=0,enCurso=false,operando=false,confirmacion=null,avisoLocalidades='';
+ let proceso=null,datos=null,offset=0,timer,busquedaTimer,version=0,enCurso=false,operando=false,confirmacion=null,avisoLocalidades='',avisoRevision='';
  const api=async(path,body)=>{
  const headers={Authorization:'Bearer '+(sessionStorage.getItem('sec-unificado-token')||sessionStorage.getItem('sec-distribucion-token')||'')};
  if(sessionStorage.getItem('sec-master-global')==='1'&&sessionStorage.getItem('sec-master-empresa'))headers['X-SEC-Empresa']=sessionStorage.getItem('sec-master-empresa');
@@ -36,9 +36,9 @@
  el('confirmar').onclick=()=>{if(confirmacion)accion(confirmacion);};el('cancelar').onclick=cancelar;
  function pintar(d){
  const anterior=proceso?.id;datos=d;proceso=d.proceso;const r=d.resumen||{};
- if(proceso&&anterior!==proceso.id)el('ruta').value=proceso.ruta_id||'';
+ if(anterior!==proceso?.id)avisoRevision='';if(proceso&&anterior!==proceso.id)el('ruta').value=proceso.ruta_id||'';
  const rutaProceso=proceso?.ruta_id?Array.from(el('ruta').options).find(x=>x.value===proceso.ruta_id)?.text||'Ruta seleccionada':'Todo el padrón activo';
- el('status').textContent=(proceso?`${rutaProceso} · ${nombres[proceso.estado]||proceso.estado}. ${proceso.detalle}`:'Todavía no hay un diagnóstico. Elegí una ruta para comenzar.')+(avisoLocalidades?' '+avisoLocalidades:'');
+ el('status').textContent=(proceso?`${rutaProceso} · ${nombres[proceso.estado]||proceso.estado}. ${proceso.detalle}`:'Todavía no hay un diagnóstico. Elegí una ruta para comenzar.')+(avisoLocalidades?' '+avisoLocalidades:'')+(avisoRevision?' '+avisoRevision:'');
  const p=d.protecciones;el('resumen').textContent=(p?`${p.total} clientes · ${p.encontrados} encontrados en verde · ${p.corregidos} con correcciones registradas. Comparados: ${p.comparados??0} · hasta 15 m: ${p.hasta_15??0} · de 16 a 100 m: ${p.entre_16_100??0} · mayores a 100 m: ${p.diferencias} · superan su radio: ${p.fuera_radio??0}. `:'')+Object.entries(r).map(([k,v])=>`${nombres[k]||k}: ${v}`).join(' · ');
  tabla(d.filas||[]);el('pagina').textContent=`${d.total?offset+1:0} a ${Math.min(offset+100,d.total||0)} de ${d.total||0}`;el('anterior').disabled=offset===0;el('siguiente').disabled=offset+100>=(d.total||0);el('exportar').disabled=!proceso;
  const activo=proceso&&['DIAGNOSTICANDO','PAUSADO','APLICANDO','REVERTIENDO'].includes(proceso.estado);el('iniciar').disabled=!!activo;
@@ -47,7 +47,8 @@
  const id=proceso.id;
  if(activo)b(proceso.estado==='PAUSADO'?'Reanudar':'Pausar',()=>accion(()=>api('/'+id+'/pausa',{reanudar:proceso.estado==='PAUSADO'})));
  if(['DIAGNOSTICADO','FINALIZADO'].includes(proceso.estado)&&r.APTO)b(`Corregir ${r.APTO} coincidencias confiables`,()=>pedir(`Se cambiarán ${r.APTO} ubicaciones. Los protegidos y las fichas que cambien desde el diagnóstico se conservarán. ¿Aplicar este lote?`,()=>api('/'+id+'/aplicar',{confirmar:true,cantidad:r.APTO})));
- if(!activo&&r.PROTEGIDO)b('Preparar revisión de propuestas sin historial',()=>accion(async()=>{await api('/'+id+'/candidatos',{});el('filtro').value='CANDIDATO';offset=0;version++;}));
+ if(!activo&&r.PROTEGIDO&&p?.propuestas_sin_historial!==0)b('Preparar revisión de propuestas sin historial',()=>accion(async()=>{const out=await api('/'+id+'/candidatos',{});avisoRevision=out.mensaje||'Revisión preparada.';el('filtro').value=out.candidatos?'CANDIDATO':out.revisar?'REVISAR':'';offset=0;version++;}));
+ if(!activo&&!r.CANDIDATO&&p?.propuestas_sin_historial===0){const aviso=document.createElement('p');aviso.textContent='No hay propuestas precisas sin historial pendientes de preparar.';el('acciones').append(aviso);if(r.REVISAR)b('Ver '+r.REVISAR+' casos que requieren revisión',()=>{el('filtro').value='REVISAR';offset=0;version++;cargar();});}
  if(!activo&&r.CANDIDATO){
  if(el('filtro').value!=='CANDIDATO')b(`Ver ${r.CANDIDATO} propuestas para revisar`,()=>{el('filtro').value='CANDIDATO';offset=0;version++;cargar();});
  else b(`Aprobar ${r.CANDIDATO} propuestas sin historial`,()=>pedir(`Se cambiarán TODAS las ${r.CANDIDATO} propuestas precisas del listado, incluidas las de otras páginas. No existe historial que confirme si el punto actual se corrigió antes. Al confirmar autorizás expresamente este reemplazo. Los verdes y las correcciones registradas de SEC/APK seguirán bloqueados; cada ficha se verificará otra vez antes del cambio. Se guardará la ubicación anterior para revertir. ¿Aprobar este lote?`,()=>api('/'+id+'/aplicar-revisados',{confirmar:true,aceptar_origen_sin_verificar:true,cantidad:r.CANDIDATO})));
@@ -72,3 +73,4 @@
  const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(cell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}));const a=document.createElement('a');a.href=url;a.download='revision-ubicaciones.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
  }catch(e){el('status').textContent=e.message;}finally{el('exportar').disabled=false;}};
 })();
+

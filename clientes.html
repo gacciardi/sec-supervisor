@@ -691,7 +691,7 @@ async function cargarClientes() {
   const filtros=resumenFiltrosClientes();
   estado.textContent=(totalClientes?totalClientes+" cliente(s) encontrado(s).":filtros?"Sin coincidencias con estos filtros. Podés quitarlos para buscar en todos los clientes.":"No se encontraron coincidencias. Probá por código, nombre o dirección.")+(filtros?" Filtros activos: "+filtros:"");
   if(!clientesGlobal.length)tabla.innerHTML='<tr><td colspan="12" style="padding:18px">No hay coincidencias para esta búsqueda.</td></tr>';
- }catch(e){if(version!==versionBusquedaClientes||e.name==="AbortError")return;estado.textContent=e.message||"No se pudo buscar. Volvé a intentar.";tabla.innerHTML='<tr><td colspan="12" style="padding:18px">No se pudo cargar la búsqueda. Presioná Buscar para reintentar.</td></tr>';}
+ }catch(e){if(version!==versionBusquedaClientes||e.name==="AbortError")return;estado.textContent=e.message||"No se pudo buscar. Volvé a intentar.";clientesGlobal=[];totalClientes=0;document.getElementById("infoPagina").textContent="Búsqueda no disponible";tabla.innerHTML='<tr><td colspan="12" style="padding:18px">No se pudo cargar la búsqueda. Presioná Buscar para reintentar.</td></tr>';}
  finally{if(version===versionBusquedaClientes){cargandoBusquedaClientes=false;tabla.setAttribute("aria-busy","false");botonesBusquedaClientes();}}
 }
 
@@ -1590,10 +1590,11 @@ secEmpresaPreparada.then(async empresa=>{
 <script>
 secEmpresaPreparada.then(async empresa=>{
  if(String(empresa.codigo).toLowerCase()==='safe')return;
- for(const src of ['comercial-clientes-control.js?v=20261201-utilizar2','comercial-geo-revision.js?v=20261208-localidades']){
+ for(const src of ['comercial-clientes-control.js?v=20261201-utilizar2','comercial-geo-revision.js?v=20261222-preparar']){
   await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.body.appendChild(s);});
  }
 });
 </script>
 </body>
 </html>
+

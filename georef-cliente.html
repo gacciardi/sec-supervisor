@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="es">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SEC - Ubicar Cliente</title><link rel="stylesheet" href="style.css">
-<style>.container{max-width:1100px;margin:auto;padding:20px}#mapaGeoref{height:55vh;min-height:350px;width:100%;margin:18px 0;border-radius:12px}.campos{display:flex;gap:14px;flex-wrap:wrap}.campo{flex:1;min-width:180px}.campo input{box-sizing:border-box;width:100%;padding:10px}button{padding:12px;margin:5px}#mensaje{white-space:pre-wrap;padding:12px;background:#eef3f9}#bloqueo{padding:16px;background:#fff1cc;font-weight:bold}button:disabled{opacity:.5}</style></head>
+<style>.container{box-sizing:border-box;width:100%;max-width:none;margin:0;padding:20px 24px}#areaMapa{position:relative;margin:18px 0}#mapaGeoref{height:72vh;min-height:350px;width:100%;border-radius:12px}#salirPantalla{display:none;position:absolute;top:10px;right:70px;z-index:10;background:#fff;color:#112037;border:1px solid #bcc9da;border-radius:6px}#areaMapa:fullscreen,#areaMapa.mapa-ampliado{width:100vw;height:100vh;height:100dvh;margin:0;background:#fff}#areaMapa.mapa-ampliado{position:fixed;inset:0;z-index:10000}#areaMapa:fullscreen #mapaGeoref,#areaMapa.mapa-ampliado #mapaGeoref{height:100%;min-height:0;border-radius:0}#areaMapa:fullscreen #salirPantalla,#areaMapa.mapa-ampliado #salirPantalla{display:block}body.mapa-pantalla{overflow:hidden}@media(max-width:600px){.container{padding:14px 10px}#mapaGeoref{height:70vh}#salirPantalla{right:60px;font-size:12px;padding:8px}}.campos{display:flex;gap:14px;flex-wrap:wrap}.campo{flex:1;min-width:180px}.campo input{box-sizing:border-box;width:100%;padding:10px}button{padding:12px;margin:5px}#mensaje{white-space:pre-wrap;padding:12px;background:#eef3f9}#bloqueo{padding:16px;background:#fff1cc;font-weight:bold}button:disabled{opacity:.5}</style></head>
 <body><header class="header-sec"><img src="assets/logo-rebesa.jpg" alt="Rebesa" class="logo-rebesa"><div><h1>SEC - Ubicar Cliente</h1><p>Consultar en Google Maps, verificar el pin y guardar ubicación</p></div></header>
 <nav><a id="volver" href="clientes.html">← Volver a Clientes</a></nav>
 <main class="container"><h2 id="nombreCliente">Cargando cliente…</h2><p id="direccionCliente"></p><p id="bloqueo" hidden></p><p id="mensaje" role="status" aria-live="polite">Cargando ubicación actual…</p>
-<button id="buscar" disabled>Buscar dirección en Google Maps</button><button id="abrir" disabled>Abrir en Google Maps</button>
-<div id="mapaGeoref" aria-label="Mapa de Google Maps"></div>
+<button id="buscar" disabled>Buscar dirección en Google Maps</button><button id="abrir" disabled>Abrir en Google Maps</button><button id="pantalla" type="button">⛶ Pantalla completa</button>
+<section id="areaMapa"><div id="mapaGeoref" aria-label="Mapa de Google Maps"></div><button id="salirPantalla" type="button">Salir de pantalla completa</button></section>
 <p>Podés arrastrar el pin o tocar el mapa para ajustar la posición. La búsqueda no guarda cambios.</p>
 <div class="campos"><div class="campo"><label for="latitud">Latitud</label><input id="latitud" inputmode="decimal" disabled></div><div class="campo"><label for="longitud">Longitud</label><input id="longitud" inputmode="decimal" disabled></div><div class="campo"><label for="radio">Radio geocerca (metros)</label><input id="radio" inputmode="decimal" disabled></div></div>
 <button id="guardar" disabled>Guardar ubicación verificada</button></main>
@@ -17,6 +17,12 @@ const uuid=v=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v||'');
 const retorno=uuid(revision)?'clientes.html?revision_geo='+encodeURIComponent(revision):'clientes.html';$('volver').href=retorno;if(uuid(revision))$('volver').textContent='← Volver al listado para ubicar a mano';
 const ROOT='https://sec-backend-gg4j.onrender.com/distribucion/comercial/clientes-control/revision/ubicar';
 let cliente,protegido=true,mapa,marker,operando=false;
+function ajustarMapa(){if(mapa){const centro=mapa.getCenter();google.maps.event.trigger(mapa,'resize');mapa.setCenter(centro);}}
+async function salirPantalla(){if(document.fullscreenElement=== $('areaMapa'))await document.exitFullscreen();$('areaMapa').classList.remove('mapa-ampliado');document.body.classList.remove('mapa-pantalla');ajustarMapa();}
+$('pantalla').onclick=async()=>{const area=$('areaMapa');if(area.requestFullscreen){try{await area.requestFullscreen();return;}catch{}}area.classList.add('mapa-ampliado');document.body.classList.add('mapa-pantalla');ajustarMapa();};
+$('salirPantalla').onclick=salirPantalla;
+document.addEventListener('fullscreenchange',ajustarMapa);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('areaMapa').classList.contains('mapa-ampliado'))salirPantalla();});
 async function api(path,method='GET',body){
  const headers={Authorization:'Bearer '+(sessionStorage.getItem('sec-unificado-token')||sessionStorage.getItem('sec-distribucion-token')||'')};
  if(sessionStorage.getItem('sec-master-global')==='1'&&sessionStorage.getItem('sec-master-empresa'))headers['X-SEC-Empresa']=sessionStorage.getItem('sec-master-empresa');
@@ -52,3 +58,4 @@ for(const id of ['latitud','longitud'])$(id).addEventListener('change',()=>{cons
 $('guardar').onclick=async()=>{if(protegido||operando)return;const p=punto(),radio=numero($('radio').value);if(!valido(p)||!Number.isFinite(radio)||radio<=0){$('mensaje').textContent='Revisá las coordenadas y el radio antes de guardar.';return;}if(!confirm('¿Guardar esta ubicación verificada? El cliente quedará protegido de futuras correcciones.'))return;operando=true;controles();try{await api('/'+clienteId,'PUT',{latitud:p.lat,longitud:p.lng,radio_geocerca:radio,updated_at:cliente.updated_at});location.href=retorno;}catch(e){$('mensaje').textContent=e.message;if(e.status===409){protegido=true;marker?.setDraggable(false);$('bloqueo').hidden=false;$('bloqueo').textContent=e.message;}}finally{operando=false;controles();}};
 cargar();
 </script></body></html>
+

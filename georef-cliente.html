@@ -47,7 +47,7 @@ async function cargar(){
  const d=await api('/'+clienteId);cliente=d.cliente;protegido=d.protegido;
  $('nombreCliente').textContent=[cliente.codigo_cliente,cliente.nombre].filter(Boolean).join(' · ');$('direccionCliente').textContent=[cliente.direccion,cliente.localidad].filter(Boolean).join(', ');
  const p={lat:numero(cliente.latitud),lng:numero(cliente.longitud)};$('latitud').value=valido(p)?p.lat:'';$('longitud').value=valido(p)?p.lng:'';$('radio').value=cliente.radio_geocerca||15;
- $('bloqueo').hidden=!protegido;$('bloqueo').textContent=d.motivo||'';controles();
+ $('bloqueo').hidden=!protegido;$('bloqueo').textContent=(d.motivo||'')+(d.ultima_visita?.fecha_hora?' Última visita registrada: '+d.ultima_visita.fecha_hora+'.':'');controles();
  $('mensaje').textContent=protegido?'Ubicación protegida. Podés consultar el mapa; no se permite buscar ni guardar otra ubicación.':'Posición actual cargada. Presioná Buscar dirección en Google Maps para obtener una sugerencia.';
  await cargarGoogle();mapa=new google.maps.Map($('mapaGeoref'),{center:valido(p)?p:{lat:-34.7073039,lng:-58.6757365},zoom:valido(p)?18:12,streetViewControl:true,mapTypeControl:true,zoomControl:false,cameraControl:false});
  $('acercarMapa').disabled=false;$('alejarMapa').disabled=false;

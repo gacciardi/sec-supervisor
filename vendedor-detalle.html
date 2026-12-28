@@ -574,30 +574,10 @@ function escaparHtml(valor) {
 }
 
 function formatoPermanencia(segundos) {
-  const total =
-    Number(segundos || 0);
-
-  const minutos =
-    Math.round(total / 60);
-
-  if (minutos < 1) {
-    return "Menos de 1 min";
-  }
-
-  if (minutos < 60) {
-    return `${minutos} min`;
-  }
-
-  const horas =
-    Math.floor(minutos / 60);
-
-  const minutosRestantes =
-    minutos % 60;
-
-  return (
-    `${horas} h ` +
-    `${minutosRestantes} min`
-  );
+ const total=Math.max(0,Math.floor(Number(segundos)||0)),minutos=Math.floor(total/60),resto=total%60;
+ if(minutos<1)return total+' s';
+ if(minutos<60)return minutos+' min'+(resto?' '+resto+' s':'');
+ return Math.floor(minutos/60)+' h '+(minutos%60)+' min'+(resto?' '+resto+' s':'');
 }
 
 function renderizarResumen(resumen) {

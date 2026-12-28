@@ -18,6 +18,7 @@
   >
 
   <style>
+.marca-paso-sec{background:transparent;border:0;box-shadow:none;color:#111827;font-weight:900}.marca-paso-sec:before{display:none}
     #mapaVendedor {
       height: 450px;
       width: 100%;
@@ -296,7 +297,7 @@
   </div>
 
   <div class="card">
-    <h3>Mapa de recorrido y clientes</h3>
+    <h3>Mapa de recorrido y clientes</h3><p><span style="background:#16a34a;color:white;padding:3px 8px">Verde: visita válida</span> <span style="background:#d9ff00;border:2px solid #111827;color:#111827;padding:3px 8px">P: paso detectado, atención no confirmada</span></p>
 
     <div class="leyenda-mapa">
       <span class="leyenda-item">
@@ -357,7 +358,7 @@
   </div>
 
   <div class="card">
-    <h3>Visitas de hoy</h3>
+    <h3>Historial de detecciones y visitas de hoy</h3><p>Se conservan todas las pasadas y se suman sus permanencias por cliente, vendedor y día. Al alcanzar el mínimo del canal cuenta como visita válida. No se suma el tiempo entre pasadas.</p>
 
     <table>
       <thead>
@@ -367,7 +368,7 @@
           <th>Primera llegada</th>
           <th>Última salida</th>
           <th>Permanencia acumulada</th>
-          <th>Visitas</th>
+          <th>Registros</th>
           <th>Tipo</th>
         </tr>
       </thead>
@@ -620,6 +621,8 @@ function renderizarResumen(resumen) {
     `${cobertura.toFixed(2)}%`;
 }
 
+function etiquetaVisitaSEC(v){return v.visita_valida===true?'Visita válida':'Paso detectado';}
+function minimoVisitaSEC(v){return Number(v.minimo_configurado_segundos)>0?(Number(v.minimo_configurado_segundos)/60)+' min':'Sin mínimo configurado';}
 function agruparVisitas(visitas) {
   const agrupadas = {};
 
@@ -670,18 +673,21 @@ function agruparVisitas(visitas) {
       };
     }
 
+    agrupadas[clave].visita_valida = agrupadas[clave].visita_valida===true || visita.visita_valida===true;
+    agrupadas[clave].minimo_configurado_segundos = visita.minimo_configurado_segundos;
     agrupadas[clave]
       .permanencia_segundos +=
         Number(
-          visita.permanencia_segundos || 0
+          visita.permanencia_computable_segundos ?? visita.permanencia_segundos ?? 0
         );
 
     agrupadas[clave].cantidad_visitas += 1;
 
     agrupadas[clave].detalle_visitas.push({
+      visita_valida:visita.visita_valida===true, minimo_configurado_segundos:visita.minimo_configurado_segundos,
       hora_llegada: visita.hora_llegada,
       hora_salida: visita.hora_salida,
-      permanencia_segundos: Number(visita.permanencia_segundos || 0)
+      permanencia_segundos: Number(visita.permanencia_computable_segundos ?? visita.permanencia_segundos ?? 0), visita_valida:visita.visita_valida===true,minimo_configurado_segundos:visita.minimo_configurado_segundos
     });
 
     if (
@@ -1187,7 +1193,7 @@ function abrirDetalleVisitas(clienteCodificado) {
   document.getElementById(
     "tituloDetalleVisitas"
   ).textContent =
-    "Detalle de visitas - " +
+    "Detalle de pasos y visitas - " +
     (visita.cliente || visita.codigo_cliente || "");
 
   const contenido =
@@ -1228,7 +1234,7 @@ function abrirDetalleVisitas(clienteCodificado) {
             "<td>" +
             formatoPermanencia(
               item.permanencia_segundos
-            ) +
+            ) + "<br>" + etiquetaVisitaSEC(item) +
             "</td>" +
             "</tr>"
           )).join("") +
@@ -1294,7 +1300,7 @@ function renderizarVisitas(visitas, esTradeCliente, esEjecucionCliente) {
           <td>
             ${escaparHtml(
               visita.cliente
-            )}
+            )}<br><strong>${etiquetaVisitaSEC(visita)}</strong><br><small>Mínimo: ${minimoVisitaSEC(visita)}</small>
           </td>
 
           <td>
@@ -1519,8 +1525,10 @@ function dibujarMapa(
     }
   }
 
+  const deteccionesPorClienteSEC=new Map(visitasAgrupadas.map(v=>[String(v.cliente_id),v]));
   (datos.pendientes || [])
     .forEach(cliente => {
+      if(deteccionesPorClienteSEC.has(String(cliente.id)))return;
       const lat =
         Number(cliente.latitud);
 
@@ -1579,7 +1587,7 @@ function dibujarMapa(
           <br>
 
           Estado:
-          <b>PENDIENTE</b>
+          <b>${deteccionesPorClienteSEC.has(String(cliente.id)) ? "PASO DETECTADO · PENDIENTE" : "PENDIENTE"}</b>
           ${
             esTradeCliente(cliente)
               ? '<br><b style="color:#e91e63;">TRADE MARKETING</b>'
@@ -1619,12 +1627,14 @@ function dibujarMapa(
           radius: 11,
           ...estiloClienteMapa(
             esEjecucionCliente(visita),
-            true,
+            visita.visita_valida===true,
             esTradeCliente(visita)
-          )
+          ),
+          ...(visita.visita_valida===true?{}:{color:"#111827",fillColor:"#d9ff00",fillOpacity:1,weight:3})
         }
       )
         .addTo(capaMapa)
+        .bindTooltip(visita.visita_valida===true?"Visita válida":"P",{permanent:visita.visita_valida!==true,direction:"center",className:"marca-paso-sec"})
         .bindPopup(`
           <b>
             ${escaparHtml(
@@ -1674,7 +1684,7 @@ function dibujarMapa(
           <br>
 
           Estado:
-          <b>VISITADO</b>
+          <b>${visita.visita_valida===true?"VISITA VÁLIDA":"PASO DETECTADO · ATENCIÓN NO CONFIRMADA"}</b>
           ${
             esTradeCliente(visita)
               ? '<br><b style="color:#e91e63;">TRADE MARKETING</b>'

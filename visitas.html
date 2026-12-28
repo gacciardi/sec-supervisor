@@ -877,6 +877,8 @@ async function cargarVisitas() {
     activarCargando(false);
   }
 }
+function etiquetaVisitaSEC(v){return v.visita_valida===true?'Visita válida':'Paso detectado';}
+function minimoVisitaSEC(v){return Number(v.minimo_configurado_segundos)>0?(Number(v.minimo_configurado_segundos)/60)+' min':'Sin mínimo configurado';}
 function renderizar() {
   const cuerpo =
     document.getElementById(
@@ -906,7 +908,7 @@ function renderizar() {
             ${visita.codigo_cliente || ""}
           </td>
           <td>
-            ${visita.cliente || ""}
+            ${visita.cliente || ""}<br><strong>${etiquetaVisitaSEC(visita)}</strong><br><small>Mínimo: ${minimoVisitaSEC(visita)}</small>
           </td>
           <td>
             ${visita.vendedor || ""}
@@ -960,7 +962,7 @@ function renderizar() {
 }
 function actualizarIndicadores() {
   const cantidadClientes =
-    visitasGlobal.length;
+    visitasGlobal.filter(v=>v.visita_valida===true).length;
   const minutos =
     visitasGlobal.reduce(
       (total, visita) =>
@@ -1399,7 +1401,7 @@ async function verRecorridoHistorico() {
         `Ruta: ${visita.ruta || "—"}<br>` +
         `Llegada: ${horaCorta(visita.primera_llegada)}<br>` +
         `Salida: ${visita.ultima_salida ? horaCorta(visita.ultima_salida) : "En curso"}<br>` +
-        `Permanencia: ${formatearDuracion(visita.permanencia_minutos)}`
+        `Permanencia: ${formatearDuracion(visita.permanencia_minutos)}<br>Estado: ${etiquetaVisitaSEC(visita)}<br>Mínimo: ${minimoVisitaSEC(visita)}`
       );
       capasRecorrido.push(marcador);
       limites.push([lat, lng]);
@@ -1459,6 +1461,8 @@ function crearDatosHojaVisitas() {
       ),
     "Registros":
       Number(visita.registros || 0),
+    "Clasificación": etiquetaVisitaSEC(visita),
+    "Mínimo minutos":Number(visita.minimo_configurado_segundos||0)/60,
     "Estado":
       visita.visita_abierta
         ? "ABIERTA"

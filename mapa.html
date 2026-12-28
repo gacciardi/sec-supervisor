@@ -255,13 +255,13 @@
 <div style="position:relative;">
   <div id="mapa"></div>
 
-  <div class="leyenda-mapa">
+  <div class="leyenda-mapa"><div><span style="display:inline-block;background:#d9ff00;border:2px solid #111827;color:#111827;padding:0 5px;font-weight:bold">P</span> Paso detectado</div>
     <div>
       <span
         class="punto-leyenda"
         style="background:green;"
       ></span>
-      Cliente visitado
+      Visita válida
     </div>
 
     <div>
@@ -356,6 +356,7 @@ function escaparHtml(valor) {
 }
 
 function colorCliente(estado) {
+  if(estado==="PASO_DETECTADO")return "#d9ff00";
   if (estado === "VISITADO") {
     return "green";
   }
@@ -608,13 +609,14 @@ function dibujarClientes() {
       [lat, lng],
       {
         radius: 9,
-        color,
+        color:cliente.estado==="PASO_DETECTADO"?"#111827":color,
         fillColor: color,
         fillOpacity: 0.72,
         weight: 2
       }
     )
       .addTo(capaClientes)
+      .bindTooltip(cliente.estado==="PASO_DETECTADO"?"P":"",{permanent:cliente.estado==="PASO_DETECTADO",direction:"center"})
       .bindPopup(`
         <b>
           ${escaparHtml(
@@ -846,7 +848,7 @@ function ajustarVistaInicial() {
   clientesGlobal.forEach(cliente => {
     if (
       cliente.estado !== "VISITADO" &&
-      cliente.estado !== "PENDIENTE"
+      cliente.estado !== "PENDIENTE" && cliente.estado !== "PASO_DETECTADO"
     ) {
       return;
     }

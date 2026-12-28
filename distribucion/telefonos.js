@@ -10,6 +10,8 @@ async function telefonosClientesSEC(){
  }
  function importar(){
   contenido.innerHTML='<h3>Importar teléfonos</h3><p>Excel .xlsx con <strong>Codigo</strong>, <strong>Nombre</strong> y <strong>Telefono</strong> en la primera hoja. Con Codigo, la asociación se hace por número de cliente y no por nombre. También se admite el formato anterior Nombre y Telefono. Los números argentinos completos se normalizan a +549; si falta el área y no puede verificarse con el teléfono del mismo cliente, quedan para revisión.</p><p>Primero revisás las coincidencias. Los nombres dudosos se eligen manualmente. Se guardará un teléfono principal por cliente; los demás datos del cliente no cambian.</p><form data-archivo><input type="file" name="archivo" accept=".xlsx" required aria-label="Listado de teléfonos"><button>Revisar archivo</button></form><div data-revision></div>';
+  const retomar=document.createElement('button');retomar.type='button';retomar.textContent='Continuar última revisión pendiente';retomar.dataset.retomar='';contenido.querySelector('[data-archivo]').before(retomar);
+  retomar.onclick=run(async()=>{retomar.disabled=true;try{const d=await api('/telefonos-clientes/revision-pendiente');if(d.pendiente){revision(d);contenido.querySelector('[data-revision]').scrollIntoView({behavior:'smooth',block:'start'});}else mensaje('No hay una revisión pendiente vigente para tu usuario. Cargá el archivo nuevamente.');}finally{retomar.disabled=false;}});
   contenido.querySelector('[data-archivo]').onsubmit=e=>{e.preventDefault();const form=e.currentTarget,boton=form.querySelector('button'),datos=new FormData(form);boton.disabled=true;run(async()=>{try{const d=await api('/telefonos-clientes/revisar',{method:'POST',body:datos});if(host.isConnected)revision(d);}finally{boton.disabled=false;}})();};
  }
  function revision(d){
@@ -38,5 +40,7 @@ async function telefonosClientesSEC(){
  host.querySelector('[data-importar]').onclick=importar;host.querySelector('[data-ver]').onclick=run(()=>listado());
  if(new URLSearchParams(location.search).get('accion')==='importar')importar();else await listado();
 }
+
+
 
 

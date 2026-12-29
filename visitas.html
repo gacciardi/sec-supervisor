@@ -353,7 +353,7 @@
       0
     </strong>
     <span>
-      Clientes visitados
+      Clientes gestionados
     </span>
   </div>
   <div class="indicador">
@@ -399,7 +399,7 @@
     </div>
     <div id="resumenRecorrido" class="resumen-recorrido">
       <div class="dato-recorrido"><span>Programados</span><strong id="rrProgramados">0</strong></div>
-      <div class="dato-recorrido"><span>Visitados</span><strong id="rrVisitados">0</strong></div>
+      <div class="dato-recorrido"><span>Gestionados</span><strong id="rrVisitados">0</strong></div>
       <div class="dato-recorrido"><span>Pendientes</span><strong id="rrPendientes">0</strong></div>
       <div class="dato-recorrido"><span>Distancia GPS</span><strong id="rrDistancia">0 km</strong></div>
       <div class="dato-recorrido"><span>Interrupciones</span><strong id="rrCortes">0</strong></div>
@@ -877,7 +877,7 @@ async function cargarVisitas() {
     activarCargando(false);
   }
 }
-function etiquetaVisitaSEC(v){return v.visita_valida===true?'Visita válida':'Paso detectado';}
+function etiquetaVisitaSEC(v){return v.estado_visita==='CERRADO'?'Cerrado confirmado':v.visita_valida===true?'Visita válida':'Paso detectado';}
 function minimoVisitaSEC(v){return Number(v.minimo_configurado_segundos)>0?(Number(v.minimo_configurado_segundos)/60)+' min':'Sin mínimo configurado';}
 function renderizar() {
   const cuerpo =
@@ -1653,3 +1653,4 @@ setInterval(
 <script src="config-sec.js"></script>
 </body>
 </html>
+

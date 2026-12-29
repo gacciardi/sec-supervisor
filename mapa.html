@@ -356,6 +356,7 @@ function escaparHtml(valor) {
 }
 
 function colorCliente(estado) {
+  if(estado==='CERRADO')return "#7c3aed";
   if(estado==="PASO_DETECTADO")return "#d9ff00";
   if (estado === "VISITADO") {
     return "green";
@@ -848,7 +849,7 @@ function ajustarVistaInicial() {
   clientesGlobal.forEach(cliente => {
     if (
       cliente.estado !== "VISITADO" &&
-      cliente.estado !== "PENDIENTE" && cliente.estado !== "PASO_DETECTADO"
+      cliente.estado !== "CERRADO" && cliente.estado !== "PENDIENTE" && cliente.estado !== "PASO_DETECTADO"
     ) {
       return;
     }
@@ -1007,3 +1008,4 @@ setInterval(
 
 </body>
 </html>
+

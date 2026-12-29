@@ -29,11 +29,12 @@
 </nav>
 
 <div class="container">
-  <h2>Cobertura del día</h2>
+  <h2>Cobertura del día</h2><p>Cobertura = (atendidos + cerrados confirmados) / programados.</p>
 
   <div class="cards">
     <div class="card"><h3>Programados</h3><p id="programados">0</p></div>
-    <div class="card"><h3>Visitados</h3><p id="visitados">0</p></div>
+    <div class="card"><h3>Atendidos</h3><p id="visitados">0</p></div>
+    <div class="card"><h3>Cerrados confirmados</h3><p id="cerrados">0</p></div>
     <div class="card"><h3>Pendientes</h3><p id="pendientes">0</p></div>
     <div class="card"><h3>Cobertura</h3><p id="cobertura">0%</p></div>
   </div>
@@ -50,7 +51,8 @@ async function cargarCobertura() {
   const datos = await fetch(`${API}/cobertura/hoy`).then(r => r.json());
 
   document.getElementById("programados").textContent = datos.programados;
-  document.getElementById("visitados").textContent = datos.visitados;
+  document.getElementById("visitados").textContent = datos.atendidos ?? datos.visitados;
+  document.getElementById('cerrados').textContent=datos.cerrados||0;
   document.getElementById("pendientes").textContent = datos.pendientes;
   document.getElementById("cobertura").textContent = datos.cobertura + "%";
 

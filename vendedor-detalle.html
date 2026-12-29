@@ -274,8 +274,8 @@
     </div>
 
     <div class="resumen-item">
-      <span class="resumen-titulo">Visitados del plan</span>
-      <span class="resumen-valor" id="resumenVisitados">-</span>
+      <span class="resumen-titulo">Atendidos del plan</span>
+      <span class="resumen-valor" id="resumenVisitados">-</span><small>Cerrados confirmados: <strong id="resumenCerrados">0</strong></small>
     </div>
 
     <div class="resumen-item">
@@ -297,7 +297,7 @@
   </div>
 
   <div class="card">
-    <h3>Mapa de recorrido y clientes</h3><p><span style="background:#16a34a;color:white;padding:3px 8px">Verde: visita válida</span> <span style="background:#d9ff00;border:2px solid #111827;color:#111827;padding:3px 8px">P: paso detectado, atención no confirmada</span></p>
+    <h3>Mapa de recorrido y clientes</h3><p><span style="background:#16a34a;color:white;padding:3px 8px">Verde: visita válida</span> <span style="background:#7c3aed;color:white;padding:3px 8px">C: cerrado confirmado</span> <span style="background:#d9ff00;border:2px solid #111827;color:#111827;padding:3px 8px">P: paso detectado, atención no confirmada</span></p>
 
     <div class="leyenda-mapa">
       <span class="leyenda-item">
@@ -592,7 +592,8 @@ function renderizarResumen(resumen) {
     String(programados);
 
   document.getElementById("resumenVisitados").textContent =
-    String(visitados);
+    String(datos.atendidos ?? visitados);
+  document.getElementById('resumenCerrados').textContent=datos.cerrados||0;
 
   document.getElementById("resumenPendientes").textContent =
     String(pendientes);
@@ -601,7 +602,7 @@ function renderizarResumen(resumen) {
     `${cobertura.toFixed(2)}%`;
 }
 
-function etiquetaVisitaSEC(v){return v.visita_valida===true?'Visita válida':'Paso detectado';}
+function etiquetaVisitaSEC(v){return v.estado_visita==='CERRADO'?'Cerrado confirmado':v.resultado_confirmado==='ATENDIDO'?'Atendido confirmado':v.visita_valida===true?'Visita válida por permanencia':'Paso detectado';}
 function minimoVisitaSEC(v){return Number(v.minimo_configurado_segundos)>0?(Number(v.minimo_configurado_segundos)/60)+' min':'Sin mínimo configurado';}
 function agruparVisitas(visitas) {
   const agrupadas = {};
@@ -653,6 +654,10 @@ function agruparVisitas(visitas) {
       };
     }
 
+    agrupadas[clave].estado_visita=visita.estado_visita;
+    agrupadas[clave].resultado_confirmado=visita.resultado_confirmado;
+    agrupadas[clave].confirmado_por=visita.confirmado_por;
+    agrupadas[clave].confirmado_en=visita.confirmado_en;
     agrupadas[clave].visita_valida = agrupadas[clave].visita_valida===true || visita.visita_valida===true;
     agrupadas[clave].minimo_configurado_segundos = visita.minimo_configurado_segundos;
     agrupadas[clave]
@@ -664,10 +669,10 @@ function agruparVisitas(visitas) {
     agrupadas[clave].cantidad_visitas += 1;
 
     agrupadas[clave].detalle_visitas.push({
-      visita_valida:visita.visita_valida===true, minimo_configurado_segundos:visita.minimo_configurado_segundos,
+      estado_visita:visita.estado_visita,resultado_confirmado:visita.resultado_confirmado,visita_valida:visita.visita_valida===true, minimo_configurado_segundos:visita.minimo_configurado_segundos,
       hora_llegada: visita.hora_llegada,
       hora_salida: visita.hora_salida,
-      permanencia_segundos: Number(visita.permanencia_computable_segundos ?? visita.permanencia_segundos ?? 0), visita_valida:visita.visita_valida===true,minimo_configurado_segundos:visita.minimo_configurado_segundos
+      permanencia_segundos: Number(visita.permanencia_computable_segundos ?? visita.permanencia_segundos ?? 0), estado_visita:visita.estado_visita,resultado_confirmado:visita.resultado_confirmado,visita_valida:visita.visita_valida===true,minimo_configurado_segundos:visita.minimo_configurado_segundos
     });
 
     if (
@@ -1610,11 +1615,11 @@ function dibujarMapa(
             visita.visita_valida===true,
             esTradeCliente(visita)
           ),
-          ...(visita.visita_valida===true?{}:{color:"#111827",fillColor:"#d9ff00",fillOpacity:1,weight:3})
+          ...(visita.estado_visita==='CERRADO'?{color:"#111827",fillColor:"#7c3aed",fillOpacity:1,weight:3}:visita.visita_valida===true?{}:{color:"#111827",fillColor:"#d9ff00",fillOpacity:1,weight:3})
         }
       )
         .addTo(capaMapa)
-        .bindTooltip(visita.visita_valida===true?"Visita válida":"P",{permanent:visita.visita_valida!==true,direction:"center",className:"marca-paso-sec"})
+        .bindTooltip(visita.estado_visita==='CERRADO'?"C":visita.visita_valida===true?"Visita válida":"P",{permanent:visita.visita_valida!==true,direction:"center",className:"marca-paso-sec"})
         .bindPopup(`
           <b>
             ${escaparHtml(
@@ -1664,7 +1669,8 @@ function dibujarMapa(
           <br>
 
           Estado:
-          <b>${visita.visita_valida===true?"VISITA VÁLIDA":"PASO DETECTADO · ATENCIÓN NO CONFIRMADA"}</b>
+          <b>${etiquetaVisitaSEC(visita)}</b>
+          ${visita.confirmado_por?'<br>Confirmado por: '+escaparHtml(visita.confirmado_por)+'<br>Registrado: '+escaparHtml(new Date(visita.confirmado_en).toLocaleString('es-AR')):''}
           ${
             esTradeCliente(visita)
               ? '<br><b style="color:#e91e63;">TRADE MARKETING</b>'
@@ -1716,3 +1722,4 @@ setInterval(
 
 </body>
 </html>
+

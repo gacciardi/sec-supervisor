@@ -683,7 +683,7 @@
 
   <div class="stat">
     <strong id="visitados">0</strong>
-    Visitados
+    Atendidos<br><small>Cerrados: <span id="cerrados">0</span></small>
   </div>
 
   <div class="stat">
@@ -928,6 +928,7 @@
 
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 
+<script src="confirmar-cliente.js?v=20261229-1"></script>
 <script>
 const API = "https://sec-backend-gg4j.onrender.com";
 
@@ -1438,7 +1439,8 @@ async function cargarDatos(ajustarMapa = false) {
 
     const visitadosIds = new Set(
       nuevasVisitas
-        .map(v => v.cliente_id)
+        .filter(v => v.gestionada===true || v.visita_valida===true)
+      .map(v => v.cliente_id)
         .filter(Boolean)
         .map(id => String(id))
     );
@@ -1477,7 +1479,8 @@ async function cargarDatos(ajustarMapa = false) {
 
     document.getElementById(
       "visitados"
-    ).textContent = visitadosCantidad;
+    ).textContent = Number(detalleNuevo.resumen?.atendidos ?? visitadosCantidad);
+    document.getElementById('cerrados').textContent=Number(detalleNuevo.resumen?.cerrados||0);
 
     document.getElementById(
       "pendientes"
@@ -1598,6 +1601,7 @@ function dibujarMapa(
       return;
     }
 
+    const cerrado=visitas.some(v=>String(v.cliente_id)===String(c.id)&&v.estado_visita==='CERRADO');
     const visitado =
       visitadosIds.has(
         String(c.id)
@@ -1608,7 +1612,7 @@ function dibujarMapa(
     L.marker(
       [lat, lng],
       {
-        icon: crearIcono(
+        icon: cerrado?L.divIcon({className:'',html:'<div style="background:#7c3aed;color:white;border:2px solid #111827;border-radius:50%;width:30px;height:30px;text-align:center;line-height:30px">C</div>',iconSize:[32,32]}):crearIcono(
           index + 1,
           visitado,
           esClienteProgramaEjecucion(c),
@@ -1637,7 +1641,7 @@ function dibujarMapa(
         Estado:
         <b>
           ${
-            visitado
+            cerrado?'Cerrado confirmado':visitado
               ? "VISITADO"
               : "PENDIENTE"
           }
@@ -1721,6 +1725,7 @@ function calcularProximoCliente() {
 
   const visitadosIds = new Set(
     visitas
+      .filter(v => v.gestionada===true || v.visita_valida===true)
       .map(v => v.cliente_id)
       .filter(Boolean)
       .map(id => String(id))
@@ -1940,6 +1945,7 @@ async function confirmarClienteCercano(
       return;
     }
 
+    window.SECConfirmarCliente?.recibir(datos);
     seleccionandoClienteCercano = false;
 
     document.getElementById(
@@ -2870,6 +2876,7 @@ async function procesarGPS(
       return;
     }
 
+    window.SECConfirmarCliente?.recibir(datos);
     if (datos.estado === "DENTRO") {
       seleccionandoClienteCercano =
         false;
@@ -3422,6 +3429,7 @@ function mostrarListado(
 
   const visitadosIds = new Set(
     visitas
+      .filter(v => v.gestionada===true || v.visita_valida===true)
       .map(v => v.cliente_id)
       .filter(Boolean)
       .map(id => String(id))
@@ -3439,6 +3447,7 @@ function mostrarListado(
   } else {
     lista.innerHTML =
       clientes.map((c, i) => {
+        const cerrado=visitas.some(v=>String(v.cliente_id)===String(c.id)&&v.estado_visita==='CERRADO');
         const hecho =
           visitadosIds.has(
             String(c.id)
@@ -3492,7 +3501,7 @@ function mostrarListado(
           <div class="item-panel ${esEjecucion ? "item-ejecucion" : ""}">
             <b>
               ${
-                hecho
+                cerrado?"🟣":hecho
                   ? "🟢"
                   : "🔴"
               }
@@ -3518,8 +3527,8 @@ function mostrarListado(
 
             <b>
               ${
-                hecho
-                  ? "VISITADO"
+                cerrado?"CERRADO CONFIRMADO":hecho
+                  ? "ATENDIDO"
                   : "PENDIENTE"
               }
             </b>
@@ -4176,3 +4185,4 @@ setInterval(
 
 </body>
 </html
+

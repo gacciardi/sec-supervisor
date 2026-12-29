@@ -31,7 +31,7 @@
 
   <div id="panelAlertas" role="status"></div><p id="estadoDashboard" role="status" aria-live="polite">Cargando rendimiento…</p>
 
-  <h2>Rendimiento del día</h2>
+  <h2>Rendimiento del día</h2><p>Cobertura = atendidos + cerrados confirmados. Los pasos sin confirmar siguen pendientes.</p>
   <p>Reportando GPS: último reporte dentro de los últimos 5 minutos. Después se indica GPS sin actualizar. El estado no confirma movimiento.</p>
 
   <table>
@@ -43,7 +43,8 @@
         <th>Estado</th>
         <th>Último GPS</th>
         <th>Programados</th>
-        <th>Visitas válidas</th>
+        <th>Atendidos</th>
+        <th>Cerrados</th>
         <th>Pendientes</th>
         <th>Cobertura</th>
       </tr>
@@ -142,7 +143,8 @@ let ultimoGpsTexto = tiempoTranscurrido(v.ultimo_gps);
           <td>${escaparDashboard(estado)}${cierre}</td>
           <td>${ultimoGpsTexto}</td>
           <td>${v.programados}</td>
-          <td>${v.visitados}</td>
+          <td>${v.atendidos ?? v.visitados}</td>
+          <td>${v.cerrados ?? 0}</td>
           <td>${v.pendientes}</td>
           <td>
             <span style="background:${color};color:white;padding:6px 12px;border-radius:6px;font-weight:bold;">
@@ -152,7 +154,7 @@ let ultimoGpsTexto = tiempoTranscurrido(v.ultimo_gps);
         </tr>
       `;
     }).join("");
-  if(!vendedores.length)document.getElementById('tablaDashboard').innerHTML='<tr><td colspan="9">No hay vendedores activos para esta empresa.</td></tr>';
+  if(!vendedores.length)document.getElementById('tablaDashboard').innerHTML='<tr><td colspan="10">No hay vendedores activos para esta empresa.</td></tr>';
   document.getElementById('estadoDashboard').textContent=vendedores.length+' personas · Actualizado: '+new Date().toLocaleTimeString('es-AR');
 }catch(e){document.getElementById('estadoDashboard').textContent='No se pudo actualizar el rendimiento. '+(e.name==='TimeoutError'?'SEC está demorando; se reintentará automáticamente.':e.message);}}
 
@@ -164,3 +166,4 @@ setInterval(actualizarDashboard,30000);
 
 </body>
 </html>
+

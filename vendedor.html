@@ -1307,7 +1307,7 @@ async function sincronizarOffline() {
         !Number.isFinite(antiguedad) ||
         antiguedad > MAX_EDAD_GPS_OFFLINE
       ) {
-        continue;
+        evento.payload={...evento.payload,archivo_gps:true};
       }
     }
 
@@ -2637,7 +2637,7 @@ function actualizarIndicadorGPS(estado, detalle = "") {
   }
 
   if (estado === "RECUPERANDO") {
-    el.textContent = "GPS recuperando";
+    el.textContent = detalle ? "GPS recuperando · " + detalle : "GPS recuperando";
     el.style.background = "#fef3c7";
     el.style.color = "#92400e";
     return;
@@ -2820,6 +2820,8 @@ async function procesarGPS(
   const evento = {
     tipo: "gps_automatico",
     payload: {
+      evento_id: crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(Number(c)^crypto.getRandomValues(new Uint8Array(1))[0]&15>>Number(c)/4).toString(16)),
+      fuente_gps: 'WEB_APK',
       vendedor_id: vendedorId,
       latitud: lat,
       longitud: lng,
@@ -2876,6 +2878,10 @@ async function procesarGPS(
       return;
     }
 
+    if(datos.gps_aceptado===false){
+      actualizarIndicadorGPS('RECUPERANDO','Esperando una ubicación reciente y precisa');
+      return;
+    }
     window.SECConfirmarCliente?.recibir(datos);
     if (datos.estado === "DENTRO") {
       seleccionandoClienteCercano =
@@ -4185,4 +4191,5 @@ setInterval(
 
 </body>
 </html
+
 

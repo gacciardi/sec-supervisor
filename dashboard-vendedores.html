@@ -106,7 +106,7 @@ async function cargarDashboard() {try{
       if (v.cobertura >= 80) color = "#22c55e";
       else if (v.cobertura >= 50) color = "#f59e0b";
 
-      const estados={SESION_CERRADA:'⚫ Sesión cerrada',GPS_DESACTUALIZADO:'🟠 GPS sin actualizar',SIN_GPS:'⚪ Sin GPS hoy',REPORTANDO:'🔵 Reportando GPS',EN_CLIENTE:(v.estado_visita_actual==='CERRADO'?'🟣 En cliente · cerrado confirmado: ':v.visita_actual_valida===true?'🟢 En cliente · visita válida: ':'🟠 En zona de: ')+(v.cliente_actual||'Cliente')};
+      const estados={SESION_CERRADA:'⚫ Sesión cerrada',GPS_DESACTUALIZADO:'🟠 GPS sin actualizar',SIN_GPS:'⚪ Sin GPS hoy',REPORTANDO:'🔵 Reportando GPS',EN_CLIENTE:(v.estado_visita_actual==='CERRADO'?'🔴 En cliente · cerrado confirmado: ':v.visita_actual_valida===true?'🟢 En cliente · visita válida: ':'🟠 En zona de: ')+(v.cliente_actual||'Cliente')};
       const estado=estados[v.estado_seguimiento]||'Estado no disponible';
       const cierre=v.estado_seguimiento==='SESION_CERRADA'&&v.cierre_sesion
         ? '<br><small>Cierre: '+escaparDashboard(new Date(v.cierre_sesion).toLocaleTimeString('es-AR',{timeZone:'America/Argentina/Buenos_Aires',hour:'2-digit',minute:'2-digit'}))+'</small>' : '';

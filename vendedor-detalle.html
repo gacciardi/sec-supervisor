@@ -297,7 +297,7 @@
   </div>
 
   <div class="card">
-    <h3>Mapa de recorrido y clientes</h3><p><span style="background:#16a34a;color:white;padding:3px 8px">Verde: visita válida</span> <span style="background:#7c3aed;color:white;padding:3px 8px">C: cerrado confirmado</span> <span style="background:#d9ff00;border:2px solid #111827;color:#111827;padding:3px 8px">P: paso detectado, atención no confirmada</span></p>
+    <h3>Mapa de recorrido y clientes</h3><p><span style="background:#16a34a;color:white;padding:3px 8px">Verde: visita válida</span> <span style="background:#dc2626;color:white;padding:3px 8px">C: cerrado confirmado</span> <span style="background:#d9ff00;border:2px solid #111827;color:#111827;padding:3px 8px">P: paso detectado, atención no confirmada</span></p>
 
     <div class="leyenda-mapa">
       <span class="leyenda-item">
@@ -1521,7 +1521,7 @@ function dibujarMapa(
             visita.visita_valida===true,
             esTradeCliente(visita)
           ),
-          ...(visita.estado_visita==='CERRADO'?{color:"#111827",fillColor:"#7c3aed",fillOpacity:1,weight:3}:visita.visita_valida===true?{}:{color:"#111827",fillColor:"#d9ff00",fillOpacity:1,weight:3})
+          ...(visita.estado_visita==='CERRADO'?{color:"#111827",fillColor:"#dc2626",fillOpacity:1,weight:3}:visita.visita_valida===true?{}:{color:"#111827",fillColor:"#d9ff00",fillOpacity:1,weight:3})
         }
       )
         .addTo(capaMapa)

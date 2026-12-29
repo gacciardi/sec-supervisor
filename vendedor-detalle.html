@@ -336,6 +336,7 @@
       </span>
     </div>
 
+    <p id="aviso-recorrido-gps" role="status" style="background:#edf2f7;padding:12px;border-radius:8px"></p>
     <div id="mapaVendedor"></div>
   </div>
 
@@ -455,114 +456,22 @@ Criterios:
 - divide el recorrido cuando hay más de 10 minutos sin señal,
   para no unir con una recta dos tramos separados.
 */
+function fechaGPSSEC(valor){if(!valor)return 'Sin fecha';return new Date(valor).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires',hour12:false});}
 function prepararRecorridoGPS(recorrido) {
-  const PRECISION_MAXIMA_METROS = 100;
-  const VELOCIDAD_MAXIMA_KMH = 160;
-  const CORTE_SIN_SENAL_MS = 10 * 60 * 1000;
-
-  const puntos = (Array.isArray(recorrido) ? recorrido : [])
-    .map(punto => ({
-      lat: Number(punto.latitud),
-      lng: Number(punto.longitud),
-      precision: Number(punto.precision_metros),
-      fecha: punto.fecha_hora
-        ? new Date(punto.fecha_hora)
-        : null
-    }))
-    .filter(punto =>
-      coordenadaValida(punto.lat, punto.lng) &&
-      (
-        !Number.isFinite(punto.precision) ||
-        punto.precision <= PRECISION_MAXIMA_METROS
-      ) &&
-      punto.fecha &&
-      !Number.isNaN(punto.fecha.getTime())
-    )
-    .sort((a, b) =>
-      a.fecha.getTime() - b.fecha.getTime()
-    );
-
-  if (puntos.length === 0) {
-    return {
-      segmentos: [],
-      primero: null,
-      ultimo: null
-    };
+  const PRECISION_MAXIMA_METROS=100,VELOCIDAD_MAXIMA_KMH=160,CORTE_SIN_SENAL_MS=10*60*1000;
+  const puntos=(Array.isArray(recorrido)?recorrido:[]).map(p=>({lat:Number(p.latitud),lng:Number(p.longitud),precision:p.precision_metros==null?NaN:Number(p.precision_metros),fecha:p.fecha_hora?new Date(p.fecha_hora):null}))
+   .filter(p=>coordenadaValida(p.lat,p.lng)&&(!Number.isFinite(p.precision)||p.precision<=PRECISION_MAXIMA_METROS)&&p.fecha&&!Number.isNaN(p.fecha.getTime()))
+   .sort((a,b)=>a.fecha.getTime()-b.fecha.getTime());
+  const detalles=[];let tramo=[],saltos=0,pausas=0;
+  for(const punto of puntos){if(tramo.length){const anterior=tramo[tramo.length-1],ms=punto.fecha-anterior.fecha,metros=distanciaMetros(anterior.lat,anterior.lng,punto.lat,punto.lng);
+    const salto=ms<=0?metros>0:(metros/(ms/1000))*3.6>VELOCIDAD_MAXIMA_KMH,pausa=ms>CORTE_SIN_SENAL_MS;
+    if(salto||pausa){detalles.push(tramo);tramo=[];if(salto)saltos++;if(pausa)pausas++;}
+   }tramo.push(punto);
   }
-
-  const aceptados = [puntos[0]];
-
-  for (let i = 1; i < puntos.length; i++) {
-    const candidato = puntos[i];
-    const anterior = aceptados[aceptados.length - 1];
-
-    const diferenciaMs =
-      candidato.fecha.getTime() -
-      anterior.fecha.getTime();
-
-    if (diferenciaMs <= 0) {
-      continue;
-    }
-
-    const metros = distanciaMetros(
-      anterior.lat,
-      anterior.lng,
-      candidato.lat,
-      candidato.lng
-    );
-
-    const velocidadNecesariaKmh =
-      (metros / (diferenciaMs / 1000)) * 3.6;
-
-    if (
-      diferenciaMs < CORTE_SIN_SENAL_MS &&
-      velocidadNecesariaKmh > VELOCIDAD_MAXIMA_KMH
-    ) {
-      continue;
-    }
-
-    aceptados.push(candidato);
-  }
-
-  const segmentos = [];
-  let segmentoActual = [];
-
-  aceptados.forEach((punto, indice) => {
-    if (indice === 0) {
-      segmentoActual.push([punto.lat, punto.lng]);
-      return;
-    }
-
-    const anterior = aceptados[indice - 1];
-    const diferenciaMs =
-      punto.fecha.getTime() -
-      anterior.fecha.getTime();
-
-    if (diferenciaMs > CORTE_SIN_SENAL_MS) {
-      if (segmentoActual.length > 0) {
-        segmentos.push(segmentoActual);
-      }
-
-      segmentoActual = [
-        [punto.lat, punto.lng]
-      ];
-    } else {
-      segmentoActual.push(
-        [punto.lat, punto.lng]
-      );
-    }
-  });
-
-  if (segmentoActual.length > 0) {
-    segmentos.push(segmentoActual);
-  }
-
-  return {
-    segmentos,
-    primero: aceptados[0],
-    ultimo: aceptados[aceptados.length - 1]
-  };
+  if(tramo.length)detalles.push(tramo);
+  return {segmentos:detalles.map(t=>t.map(p=>[p.lat,p.lng])),detalles,saltos,pausas,primero:puntos[0]||null,ultimo:puntos[puntos.length-1]||null};
 }
+
 
 function escaparHtml(valor) {
   return String(valor ?? "")
@@ -1050,11 +959,7 @@ async function cargarDetalle() {
         Fecha:
         ${
           datos.ultimo_gps.fecha_hora
-            ? new Date(
-                datos.ultimo_gps.fecha_hora
-              ).toLocaleString(
-                "es-AR"
-              )
+            ? fechaGPSSEC(datos.ultimo_gps.fecha_hora)
             : ""
         }
       `;
@@ -1389,12 +1294,13 @@ function dibujarMapa(
   const recorridoPreparado =
     prepararRecorridoGPS(recorrido);
 
+  document.getElementById('aviso-recorrido-gps').textContent='Recorrido histórico del día. Solo el marcador azul grande indica la última posición recibida.'+(recorridoPreparado.saltos?' Se interrumpieron '+recorridoPreparado.saltos+' uniones entre posiciones incompatibles con un traslado normal.':'')+(recorridoPreparado.pausas?' Hay '+recorridoPreparado.pausas+' intervalo(s) de más de 10 minutos sin posiciones intermedias.':'')+' Los puntos y las visitas originales se conservan.';
   const puntosRecorrido =
     recorridoPreparado.segmentos
       .flat();
 
   recorridoPreparado.segmentos
-    .forEach(segmento => {
+    .forEach((segmento,indiceTramo) => {
       if (segmento.length > 1) {
         L.polyline(
           segmento,
@@ -1406,9 +1312,9 @@ function dibujarMapa(
         )
           .addTo(capaMapa)
           .bindPopup(
-            "Recorrido del día"
+            'Posiciones recibidas: '+fechaGPSSEC(recorridoPreparado.detalles[indiceTramo][0].fecha)+' a '+fechaGPSSEC(recorridoPreparado.detalles[indiceTramo].at(-1).fecha)
           );
-      }
+      } else if(segmento.length===1){L.circleMarker(segmento[0],{radius:3,color:'#64748b',fillColor:'#64748b',fillOpacity:0.7,weight:1}).addTo(capaMapa).bindPopup('Posición histórica aislada recibida: '+fechaGPSSEC(recorridoPreparado.detalles[indiceTramo][0].fecha));}
     });
 
   if (puntosRecorrido.length > 0) {
@@ -1439,11 +1345,11 @@ function dibujarMapa(
       .bindPopup(`
         <b>Inicio del recorrido</b>
         <br>
-        ${inicio.fecha.toLocaleString("es-AR")}
+        ${fechaGPSSEC(inicio.fecha)}
       `);
   }
 
-  if (recorridoPreparado.ultimo) {
+  if (recorridoPreparado.ultimo && !datos.ultimo_gps) {
     const fin = recorridoPreparado.ultimo;
 
     L.circleMarker(
@@ -1460,7 +1366,7 @@ function dibujarMapa(
       .bindPopup(`
         <b>Final del recorrido</b>
         <br>
-        ${fin.fecha.toLocaleString("es-AR")}
+        ${fechaGPSSEC(fin.fecha)}
       `);
   }
 
@@ -1505,7 +1411,7 @@ function dibujarMapa(
             )}
           </b>
           <br>
-          Última posición GPS
+          Última posición GPS recibida · hora argentina<br>${escaparHtml(fechaGPSSEC(datos.ultimo_gps.fecha_hora))}
         `);
     }
   }
@@ -1722,4 +1628,5 @@ setInterval(
 
 </body>
 </html>
+
 

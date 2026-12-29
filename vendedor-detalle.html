@@ -237,6 +237,10 @@
         grid-template-columns: repeat(2, minmax(120px, 1fr));
       }
     }
+      .referencias-estados{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;font-size:14px!important;line-height:1.4;font-weight:600!important}
+    .referencias-estados span{font-size:inherit!important}
+    .leyenda-mapa,.leyenda-item{font-size:13px!important;font-weight:500!important;line-height:1.4}
+    #aviso-recorrido-gps{font-size:13px!important;font-weight:400!important;line-height:1.5;margin:10px 0}
   </style>
 </head>
 
@@ -297,7 +301,7 @@
   </div>
 
   <div class="card">
-    <h3>Mapa de recorrido y clientes</h3><p><span style="background:#16a34a;color:white;padding:3px 8px">Verde: visita válida</span> <span style="background:#dc2626;color:white;padding:3px 8px">C: cerrado confirmado</span> <span style="background:#d9ff00;border:2px solid #111827;color:#111827;padding:3px 8px">P: paso detectado, atención no confirmada</span></p>
+    <h3>Mapa de recorrido y clientes</h3><p class="referencias-estados"><span style="background:#16a34a;color:white;padding:3px 8px">Verde: visita válida</span> <span style="background:#dc2626;color:white;padding:3px 8px">C: cerrado confirmado</span> <span style="background:#d9ff00;border:2px solid #111827;color:#111827;padding:3px 8px">P: paso detectado, atención no confirmada</span></p>
 
     <div class="leyenda-mapa">
       <span class="leyenda-item">

@@ -5,7 +5,15 @@
   <meta charset="UTF-8">
   <title>SEC - Dashboard Vendedores</title>
   <link rel="stylesheet" href="style.css">
-</head>
+<style>
+ .cantidad-baja{border:1px solid #d97706;border-radius:8px;background:#fffbeb;color:#92400e;padding:6px 14px;font-weight:700;cursor:pointer;text-decoration:underline;font-size:inherit;}
+ .cantidad-baja:focus-visible{outline:3px solid #2563eb;outline-offset:2px;}
+ #detalleBaja{width:min(960px,94vw);max-height:85vh;border:0;border-radius:14px;padding:24px;color:#102b46;}
+ #detalleBaja::backdrop{background:rgb(0 0 0 / .45);}
+ #detalleBaja .cabecera-baja{display:flex;justify-content:space-between;align-items:center;gap:16px;}
+ #detalleBaja .tabla-baja{overflow:auto;max-height:55vh;}
+ #detalleBaja th,#detalleBaja td{padding:10px;text-align:left;}
+ </style></head>
 <body>
 
 <header class="header-sec">
@@ -54,6 +62,12 @@
   </table>
 </div>
 
+<dialog id="detalleBaja" aria-labelledby="tituloBaja">
+ <div class="cabecera-baja"><h2 id="tituloBaja">Clientes con baja permanencia</h2><button id="cerrarBaja" type="button">Cerrar</button></div>
+ <p>Agenda de hoy. Se suman las permanencias registradas por cliente, sin incluir el tiempo entre pasadas. Los cerrados confirmados se muestran aparte en el dashboard.</p>
+ <p id="estadoBaja" role="status" aria-live="polite"></p>
+ <div class="tabla-baja"><table><thead><tr><th>N° cliente</th><th>Cliente</th><th>Canal</th><th>Permanencia acumulada</th><th>Mínimo correspondiente</th></tr></thead><tbody id="clientesBaja"></tbody></table></div>
+</dialog>
 <script src="comercial-herramientas-core.js?v=20261201"></script>
 <script>
 const API = "https://sec-backend-gg4j.onrender.com";
@@ -142,7 +156,7 @@ let ultimoGpsTexto = tiempoTranscurrido(v.ultimo_gps);
           <td>${ultimoGpsTexto}</td>
           <td>${v.programados}</td>
           <td>${v.atendidos ?? v.visitados}</td>
-          <td style="font-weight:700;color:#92400e">${Number(v.baja_permanencia ?? 0)}</td>
+          <td><button type="button" class="cantidad-baja" data-baja-id="${escaparDashboard(v.vendedor_id)}" data-baja-nombre="${escaparDashboard(v.vendedor)}" aria-label="Ver ${Number(v.baja_permanencia ?? 0)} clientes con baja permanencia de ${escaparDashboard(v.vendedor)}">${Number(v.baja_permanencia ?? 0)}</button></td>
           <td>${v.cerrados ?? 0}</td>
           <td>${v.pendientes}</td>
           <td>
@@ -156,6 +170,32 @@ let ultimoGpsTexto = tiempoTranscurrido(v.ultimo_gps);
   if(!vendedores.length)document.getElementById('tablaDashboard').innerHTML='<tr><td colspan="11">No hay vendedores activos para esta empresa.</td></tr>';
   document.getElementById('estadoDashboard').textContent=vendedores.length+' personas · Actualizado: '+new Date().toLocaleTimeString('es-AR');
 }catch(e){document.getElementById('estadoDashboard').textContent='No se pudo actualizar el rendimiento. '+(e.name==='TimeoutError'?'SEC está demorando; se reintentará automáticamente.':e.message);}}
+
+
+function tiempoBaja(segundos){
+ const s=Math.max(0,Math.round(Number(segundos)||0)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;
+ return [h?h+' h':'',m?m+' min':'',r?r+' s':''].filter(Boolean).join(' ')||'0 s';
+}
+let consultaBaja=0,controlBaja=null,vendedorBaja='';
+const dialogoBaja=document.getElementById('detalleBaja');
+document.getElementById('cerrarBaja').addEventListener('click',()=>dialogoBaja.close());
+dialogoBaja.addEventListener('close',()=>{consultaBaja++;controlBaja?.abort();document.querySelector('[data-baja-id="'+vendedorBaja+'"]')?.focus();});
+async function abrirBajaPermanencia(id,nombre){
+ if(!/^[0-9a-f-]{36}$/i.test(id))return;
+ controlBaja?.abort();controlBaja=new AbortController();const peticion=++consultaBaja;vendedorBaja=id;
+ document.getElementById('tituloBaja').textContent='Baja permanencia · '+nombre;
+ document.getElementById('estadoBaja').textContent='Consultando clientes…';document.getElementById('clientesBaja').innerHTML='';
+ if(!dialogoBaja.open)dialogoBaja.showModal();
+ try{
+  const r=await fetch(API+'/dashboard/vendedores/'+encodeURIComponent(id)+'/baja-permanencia',{cache:'no-store',signal:AbortSignal.any([controlBaja.signal,AbortSignal.timeout(20000)])}),d=await r.json();
+  if(!r.ok)throw Error(d.error||'No se pudo completar la consulta');
+  if(!Array.isArray(d.clientes))throw Error('SEC devolvió una respuesta incompleta');
+  if(peticion!==consultaBaja||!dialogoBaja.open)return;
+  document.getElementById('estadoBaja').textContent=d.clientes.length+' clientes con baja permanencia al momento de la consulta.';
+  document.getElementById('clientesBaja').innerHTML=d.clientes.length?d.clientes.map(c=>'<tr><td>'+escaparDashboard(c.codigo_cliente)+'</td><td>'+escaparDashboard(c.cliente)+'</td><td>'+escaparDashboard(c.canal)+'</td><td>'+tiempoBaja(c.permanencia_segundos)+'</td><td>'+tiempoBaja(c.minimo_segundos)+'</td></tr>').join(''):'<tr><td colspan="5">No hay clientes con baja permanencia en la agenda de hoy.</td></tr>';
+ }catch(e){if(peticion!==consultaBaja||!dialogoBaja.open)return;document.getElementById('estadoBaja').textContent=e.name==='TimeoutError'?'La consulta está demorando. Cerrá y volvé a abrir para reintentar.':e.message;}
+}
+document.getElementById('tablaDashboard').addEventListener('click',event=>{const b=event.target.closest('button[data-baja-id]');if(b)abrirBajaPermanencia(b.dataset.bajaId,b.dataset.bajaNombre);});
 
 let cargandoDashboard=false;
 async function actualizarDashboard(){
@@ -175,6 +215,7 @@ setInterval(actualizarDashboard,30000);
 
 </body>
 </html>
+
 
 
 

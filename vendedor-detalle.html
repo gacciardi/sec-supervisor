@@ -301,7 +301,7 @@
   </div>
 
   <div class="card">
-    <h3>Mapa de recorrido y clientes</h3><p class="referencias-estados"><span style="background:#16a34a;color:white;padding:3px 8px">Verde: visita válida</span> <span style="background:#dc2626;color:white;padding:3px 8px">C: cerrado confirmado</span> <span style="background:#d9ff00;border:2px solid #111827;color:#111827;padding:3px 8px">P: paso detectado, atención no confirmada</span></p>
+    <h3>Mapa de recorrido y clientes</h3><p class="referencias-estados"><span style="background:#16a34a;color:white;padding:3px 8px">Verde: visita válida</span> <span style="background:#16a34a;color:#000;border:2px solid #000;border-radius:12px;padding:2px 8px">$: compró</span> <span style="background:#dc2626;color:white;padding:3px 8px">C: cerrado confirmado</span> <span style="background:#d9ff00;border:2px solid #111827;color:#111827;padding:3px 8px">P: paso detectado, atención no confirmada</span></p>
 
     <div class="leyenda-mapa">
       <span class="leyenda-item">
@@ -569,6 +569,7 @@ function agruparVisitas(visitas) {
 
     agrupadas[clave].estado_visita=visita.estado_visita;
     agrupadas[clave].resultado_confirmado=visita.resultado_confirmado;
+    agrupadas[clave].compra_confirmada=visita.compra_confirmada;
     agrupadas[clave].confirmado_por=visita.confirmado_por;
     agrupadas[clave].confirmado_en=visita.confirmado_en;
     agrupadas[clave].visita_valida = agrupadas[clave].visita_valida===true || visita.visita_valida===true;
@@ -1525,11 +1526,11 @@ function dibujarMapa(
             visita.visita_valida===true,
             esTradeCliente(visita)
           ),
-          ...(visita.estado_visita==='CERRADO'?{color:"#111827",fillColor:"#dc2626",fillOpacity:1,weight:3}:visita.visita_valida===true?{}:{color:"#111827",fillColor:"#d9ff00",fillOpacity:1,weight:3})
+          ...(visita.estado_visita==='CERRADO'?{color:"#111827",fillColor:"#dc2626",fillOpacity:1,weight:3}:visita.visita_valida===true?(visita.compra_confirmada===true?{color:"#000",weight:3}:{}):{color:"#111827",fillColor:"#d9ff00",fillOpacity:1,weight:3})
         }
       )
         .addTo(capaMapa)
-        .bindTooltip(visita.estado_visita==='CERRADO'?"C":visita.visita_valida===true?"Visita válida":"P",{permanent:visita.visita_valida!==true,direction:"center",className:"marca-paso-sec"})
+        .bindTooltip(visita.estado_visita==='CERRADO'?"C":visita.visita_valida===true?(visita.compra_confirmada===true?"$":"Visita válida"):"P",{permanent:visita.visita_valida!==true||visita.compra_confirmada===true,direction:"center",className:"marca-paso-sec"})
         .bindPopup(`
           <b>
             ${escaparHtml(
@@ -1632,5 +1633,6 @@ setInterval(
 
 </body>
 </html>
+
 
 

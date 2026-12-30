@@ -278,7 +278,7 @@
     </div>
 
     <div class="resumen-item">
-      <span class="resumen-titulo">Atendidos del plan</span>
+      <span class="resumen-titulo">Visitados del plan</span>
       <span class="resumen-valor" id="resumenVisitados">-</span><small>Cerrados confirmados: <strong id="resumenCerrados">0</strong></small>
     </div>
 
@@ -301,7 +301,7 @@
   </div>
 
   <div class="card">
-    <h3>Mapa de recorrido y clientes</h3><p class="referencias-estados"><span style="background:#16a34a;color:white;padding:3px 8px">Verde: visita válida</span> <span style="background:#16a34a;color:#000;border:2px solid #000;border-radius:12px;padding:2px 8px">$: compró</span> <span style="background:#dc2626;color:white;padding:3px 8px">C: cerrado confirmado</span> <span style="background:#d9ff00;border:2px solid #111827;color:#111827;padding:3px 8px">P: paso detectado, atención no confirmada</span></p>
+    <h3>Mapa de recorrido y clientes</h3><p class="referencias-estados"><span style="background:#16a34a;color:white;padding:3px 8px">Verde: visitado</span> <span style="background:#16a34a;color:#000;border:2px solid #000;border-radius:12px;padding:2px 8px">$: compró</span> <span style="background:#dc2626;color:white;padding:3px 8px">C: cerrado confirmado</span> <span style="background:#d9ff00;border:2px solid #111827;color:#111827;padding:3px 8px">P: paso detectado, atención no confirmada</span></p>
 
     <div class="leyenda-mapa">
       <span class="leyenda-item">
@@ -363,7 +363,7 @@
   </div>
 
   <div class="card">
-    <h3>Historial de detecciones y visitas de hoy</h3><p>Se conservan todas las pasadas y se suman sus permanencias por cliente, vendedor y día. Al alcanzar el mínimo del canal cuenta como visita válida. No se suma el tiempo entre pasadas.</p>
+    <h3>Historial de detecciones y visitas de hoy</h3><p>Se conservan todas las pasadas y se suman sus permanencias por cliente, vendedor y día. Desde el 30/12 las detecciones cuentan como visitadas para cobertura. Si no alcanzan el mínimo del canal, se indica «Permanencia baja». No se suma el tiempo entre pasadas.</p>
 
     <table>
       <thead>
@@ -515,7 +515,7 @@ function renderizarResumen(resumen) {
     `${cobertura.toFixed(2)}%`;
 }
 
-function etiquetaVisitaSEC(v){return v.estado_visita==='CERRADO'?'Cerrado confirmado':v.resultado_confirmado==='ATENDIDO'?'Atendido confirmado':v.visita_valida===true?'Visita válida por permanencia':'Paso detectado';}
+function etiquetaVisitaSEC(v){if(v.estado_visita==='CERRADO')return 'Cerrado confirmado';const base=v.resultado_confirmado==='ATENDIDO'?'Atendido confirmado':v.visita_valida===true?'Visitado':'Paso detectado';return base+(v.permanencia_baja===true?' · Permanencia baja':'');}
 function minimoVisitaSEC(v){return Number(v.minimo_configurado_segundos)>0?(Number(v.minimo_configurado_segundos)/60)+' min':'Sin mínimo configurado';}
 function agruparVisitas(visitas) {
   const agrupadas = {};
@@ -574,6 +574,8 @@ function agruparVisitas(visitas) {
     agrupadas[clave].confirmado_en=visita.confirmado_en;
     agrupadas[clave].visita_valida = agrupadas[clave].visita_valida===true || visita.visita_valida===true;
     agrupadas[clave].minimo_configurado_segundos = visita.minimo_configurado_segundos;
+    agrupadas[clave].permanencia_acumulada_segundos=Math.max(Number(agrupadas[clave].permanencia_acumulada_segundos)||0,Number(visita.permanencia_acumulada_segundos??visita.permanencia_computable_segundos??visita.permanencia_segundos)||0);
+    agrupadas[clave].permanencia_baja=Number(visita.minimo_configurado_segundos)>0&&agrupadas[clave].permanencia_acumulada_segundos<Number(visita.minimo_configurado_segundos);
     agrupadas[clave]
       .permanencia_segundos +=
         Number(
@@ -582,7 +584,7 @@ function agruparVisitas(visitas) {
 
     agrupadas[clave].cantidad_visitas += 1;
 
-    agrupadas[clave].detalle_visitas.push({
+    agrupadas[clave].detalle_visitas.push({permanencia_baja:visita.permanencia_baja===true,visita_por_deteccion:visita.visita_por_deteccion===true,
       estado_visita:visita.estado_visita,resultado_confirmado:visita.resultado_confirmado,visita_valida:visita.visita_valida===true, minimo_configurado_segundos:visita.minimo_configurado_segundos,
       hora_llegada: visita.hora_llegada,
       hora_salida: visita.hora_salida,
@@ -1498,7 +1500,7 @@ function dibujarMapa(
         }
       )
         .addTo(capaMapa)
-        .bindTooltip(visita.estado_visita==='CERRADO'?"C":visita.visita_valida===true?(visita.compra_confirmada===true?"$":"Visita válida"):"P",{permanent:visita.visita_valida!==true||visita.compra_confirmada===true,direction:"center",className:"marca-paso-sec"})
+        .bindTooltip(visita.estado_visita==='CERRADO'?"C":visita.visita_valida===true?(visita.compra_confirmada===true?"$":etiquetaVisitaSEC(visita)):"P",{permanent:visita.visita_valida!==true||visita.compra_confirmada===true,direction:"center",className:"marca-paso-sec"})
         .bindPopup(`
           <b>
             ${escaparHtml(
@@ -1602,6 +1604,7 @@ setInterval(
 
 </body>
 </html>
+
 
 
 

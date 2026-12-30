@@ -31,7 +31,7 @@
 
   <div id="panelAlertas" role="status"></div><p id="estadoDashboard" role="status" aria-live="polite">Cargando rendimiento…</p>
 
-  <h2>Rendimiento del día</h2><p>Cobertura = atendidos + cerrados confirmados. Los pasos sin confirmar siguen pendientes.</p>
+  <h2>Rendimiento del día</h2><p>Cobertura = visitados + cerrados confirmados. Desde el 30/12 las detecciones cuentan como visitadas; la permanencia inferior al mínimo queda indicada en el detalle.</p>
   <p>Reportando GPS: último reporte dentro de los últimos 5 minutos. Después se indica GPS sin actualizar. El estado no confirma movimiento.</p>
 
   <table>
@@ -43,7 +43,7 @@
         <th>Estado</th>
         <th>Último GPS</th>
         <th>Programados</th>
-        <th>Atendidos</th>
+        <th>Visitados</th>
         <th>Cerrados</th>
         <th>Pendientes</th>
         <th>Cobertura</th>
@@ -173,5 +173,6 @@ setInterval(actualizarDashboard,30000);
 
 </body>
 </html>
+
 
 

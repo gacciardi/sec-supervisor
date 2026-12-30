@@ -928,7 +928,7 @@
 
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 
-<script src="confirmar-cliente.js?v=20261229-1"></script>
+<script src="confirmar-cliente.js?v=20261229-compra-2"></script>
 <script>
 const API = "https://sec-backend-gg4j.onrender.com";
 
@@ -1316,6 +1316,8 @@ async function sincronizarOffline() {
 
       if (!respuesta.ok) {
         pendientes.push(evento);
+      } else if(evento.tipo==='entrada_manual') {
+        window.SECConfirmarCliente?.recibir(await respuesta.json());
       }
     } catch {
       pendientes.push(evento);
@@ -3285,6 +3287,8 @@ async function registrarEntradaManual() {
       return;
     }
 
+    window.SECConfirmarCliente?.recibir(datos);
+
     visitaActualId =
       datos.visita_id ||
       (
@@ -4191,5 +4195,6 @@ setInterval(
 
 </body>
 </html
+
 
 

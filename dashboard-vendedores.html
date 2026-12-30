@@ -58,9 +58,7 @@
 const API = "https://sec-backend-gg4j.onrender.com";
 const escaparDashboard=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function pedirListaDashboard(path){const r=await fetch(API+path,{cache:'no-store',signal:AbortSignal.timeout(20000)});const datos=await r.json();if(!r.ok)throw Error(datos.error||'SEC no pudo completar la consulta');if(!Array.isArray(datos))throw Error('SEC devolvió una respuesta incompleta');return datos;}
-async function cargarAlertas() {try{
-
-  const alertas=await pedirListaDashboard('/dashboard/alertas-operativas');
+async function cargarAlertas(alertas) {try{
 
   if (!alertas.length) {
     document.getElementById("panelAlertas").innerHTML = `
@@ -96,8 +94,7 @@ async function cargarAlertas() {try{
   `;
 }catch(e){document.getElementById('panelAlertas').innerHTML='<p role="alert" style="color:#991b1b">No se pudieron consultar las alertas. '+escaparDashboard(e.name==='TimeoutError'?'SEC está demorando; se reintentará automáticamente.':e.message)+'</p>';}}
 
-async function cargarDashboard() {try{
-  const vendedores = await pedirListaDashboard('/dashboard/vendedores');
+async function cargarDashboard(vendedores) {try{
 
   document.getElementById("tablaDashboard").innerHTML =
     ComercialCoreSEC.ordenarVendedores(vendedores).map(v => {
@@ -159,11 +156,22 @@ let ultimoGpsTexto = tiempoTranscurrido(v.ultimo_gps);
 }catch(e){document.getElementById('estadoDashboard').textContent='No se pudo actualizar el rendimiento. '+(e.name==='TimeoutError'?'SEC está demorando; se reintentará automáticamente.':e.message);}}
 
 let cargandoDashboard=false;
-async function actualizarDashboard(){if(cargandoDashboard)return;cargandoDashboard=true;try{await Promise.allSettled([cargarAlertas(),cargarDashboard()]);}finally{cargandoDashboard=false;}}
+async function actualizarDashboard(){
+ if(cargandoDashboard||document.hidden)return;cargandoDashboard=true;
+ try{
+  const r=await fetch(API+'/dashboard/vendedores?incluir_alertas=1',{cache:'no-store',signal:AbortSignal.timeout(20000)}),d=await r.json();
+  if(!r.ok)throw Error(d.error||'SEC no pudo completar la consulta');
+  if(!Array.isArray(d.vendedores)||!Array.isArray(d.alertas))throw Error('SEC devolvió una respuesta incompleta');
+  await Promise.all([cargarAlertas(d.alertas),cargarDashboard(d.vendedores)]);
+ }catch(e){const texto=e.name==='TimeoutError'?'SEC está demorando; se reintentará automáticamente.':e.message;document.getElementById('estadoDashboard').textContent='No se pudo actualizar el rendimiento. '+texto;document.getElementById('panelAlertas').innerHTML='<p role="alert" style="color:#991b1b">No se pudieron consultar las alertas. '+escaparDashboard(texto)+'</p>';
+ }finally{cargandoDashboard=false;}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)actualizarDashboard();});
 actualizarDashboard();
 setInterval(actualizarDashboard,30000);
 </script>
 
 </body>
 </html>
+
 

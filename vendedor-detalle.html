@@ -733,7 +733,9 @@ function estiloClienteMapa(
   };
 }
 
+let cargandoDetalleSEC=false;
 async function cargarDetalle() {
+  if(cargandoDetalleSEC||document.hidden)return;
   if (!vendedorId) {
     document.getElementById(
       "nombreVendedor"
@@ -743,6 +745,7 @@ async function cargarDetalle() {
     return;
   }
 
+  cargandoDetalleSEC=true;
   try {
     const [
       respuestaDetalle,
@@ -784,43 +787,8 @@ async function cargarDetalle() {
             );
     }
 
-    /*
-    Un visitado puede no haber estado programado y luego
-    ser marcado como Ejecución. Consultamos su cliente
-    maestro actual para resolver correctamente el color.
-    */
-    const idsVisitados = [
-      ...new Set(
-        (datos.visitas || [])
-          .map(visita =>
-            String(visita.cliente_id || "").trim()
-          )
-          .filter(Boolean)
-      )
-    ];
-
-    const clientesMaestrosVisitados =
-      await Promise.all(
-        idsVisitados.map(async clienteId => {
-          try {
-            const respuestaCliente =
-              await fetch(`${API}/clientes/${clienteId}`);
-
-            if (!respuestaCliente.ok) {
-              return null;
-            }
-
-            return await respuestaCliente.json();
-          } catch (error) {
-            console.warn(
-              "No se pudo consultar cliente visitado:",
-              clienteId,
-              error
-            );
-            return null;
-          }
-        })
-      );
+    // El detalle ya incluye la modalidad del maestro actual, también fuera del plan.
+    const clientesMaestrosVisitados=(datos.visitas||[]).map(v=>({id:v.cliente_id,codigo_cliente:v.codigo_cliente,es_ejecucion:v.es_ejecucion}));
 
     const clientesReferencia = [
       ...clientesHoy,
@@ -1007,7 +975,7 @@ async function cargarDetalle() {
       "gps"
     ).textContent =
       `Error: ${error.message}`;
-  }
+  } finally {cargandoDetalleSEC=false;}
 }
 
 function renderizarPendientes(pendientes, esTradeCliente, esEjecucionCliente) {
@@ -1619,6 +1587,7 @@ function dibujarMapa(
   }
 }
 
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)cargarDetalle();});
 cargarDetalle();
 
 /*
@@ -1633,6 +1602,7 @@ setInterval(
 
 </body>
 </html>
+
 
 
 

@@ -31,7 +31,7 @@
 
   <div id="panelAlertas" role="status"></div><p id="estadoDashboard" role="status" aria-live="polite">Cargando rendimiento…</p>
 
-  <h2>Rendimiento del día</h2><p>Cobertura = visitados + cerrados confirmados. Desde el 30/12 las detecciones cuentan como visitadas; la permanencia inferior al mínimo queda indicada en el detalle.</p>
+  <h2>Rendimiento del día</h2><p>Cobertura = visitados + cerrados confirmados. Desde el 30/12 las detecciones cuentan como visitadas; la columna Baja permanencia cuenta los clientes programados visitados que aún no alcanzan el mínimo. No incluye cerrados confirmados.</p>
   <p>Reportando GPS: último reporte dentro de los últimos 5 minutos. Después se indica GPS sin actualizar. El estado no confirma movimiento.</p>
 
   <table>
@@ -44,6 +44,7 @@
         <th>Último GPS</th>
         <th>Programados</th>
         <th>Visitados</th>
+        <th title="Clientes programados visitados cuya permanencia acumulada no alcanza el mínimo. No incluye cerrados confirmados.">Baja permanencia</th>
         <th>Cerrados</th>
         <th>Pendientes</th>
         <th>Cobertura</th>
@@ -141,6 +142,7 @@ let ultimoGpsTexto = tiempoTranscurrido(v.ultimo_gps);
           <td>${ultimoGpsTexto}</td>
           <td>${v.programados}</td>
           <td>${v.atendidos ?? v.visitados}</td>
+          <td style="font-weight:700;color:#92400e">${Number(v.baja_permanencia ?? 0)}</td>
           <td>${v.cerrados ?? 0}</td>
           <td>${v.pendientes}</td>
           <td>
@@ -151,7 +153,7 @@ let ultimoGpsTexto = tiempoTranscurrido(v.ultimo_gps);
         </tr>
       `;
     }).join("");
-  if(!vendedores.length)document.getElementById('tablaDashboard').innerHTML='<tr><td colspan="10">No hay vendedores activos para esta empresa.</td></tr>';
+  if(!vendedores.length)document.getElementById('tablaDashboard').innerHTML='<tr><td colspan="11">No hay vendedores activos para esta empresa.</td></tr>';
   document.getElementById('estadoDashboard').textContent=vendedores.length+' personas · Actualizado: '+new Date().toLocaleTimeString('es-AR');
 }catch(e){document.getElementById('estadoDashboard').textContent='No se pudo actualizar el rendimiento. '+(e.name==='TimeoutError'?'SEC está demorando; se reintentará automáticamente.':e.message);}}
 
@@ -173,6 +175,7 @@ setInterval(actualizarDashboard,30000);
 
 </body>
 </html>
+
 
 
 

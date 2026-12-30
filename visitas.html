@@ -877,7 +877,7 @@ async function cargarVisitas() {
     activarCargando(false);
   }
 }
-function etiquetaVisitaSEC(v){return v.estado_visita==='CERRADO'?'Cerrado confirmado':v.visita_valida===true?'Visita válida':'Paso detectado';}
+function etiquetaVisitaSEC(v){if(v.estado_visita==='CERRADO')return 'Cerrado confirmado';return (v.visita_valida===true?'Visitado':'Paso detectado')+(v.permanencia_baja===true?' · Permanencia baja':'');}
 function minimoVisitaSEC(v){return Number(v.minimo_configurado_segundos)>0?(Number(v.minimo_configurado_segundos)/60)+' min':'Sin mínimo configurado';}
 function renderizar() {
   const cuerpo =
@@ -1463,6 +1463,7 @@ function crearDatosHojaVisitas() {
       Number(visita.registros || 0),
     "Clasificación": etiquetaVisitaSEC(visita),
     "Mínimo minutos":Number(visita.minimo_configurado_segundos||0)/60,
+    "Permanencia baja":visita.permanencia_baja===true?"Sí":"No",
     "Estado":
       visita.visita_abierta
         ? "ABIERTA"
@@ -1653,4 +1654,5 @@ setInterval(
 <script src="config-sec.js"></script>
 </body>
 </html>
+
 

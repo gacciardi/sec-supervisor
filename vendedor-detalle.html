@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script src="sec-sector-comercial.js?v=20261201-empresa-aislada"></script>
+<script src="sec-sector-comercial.js?v=20261231-carga-visible"></script>
   <meta charset="UTF-8">
   <meta
     name="viewport"
@@ -267,7 +267,8 @@
 
 <div class="container">
 
-  <h2 id="nombreVendedor">
+  <p id="estadoDetalleSEC" role="status" aria-live="polite">Cargando detalle del vendedor…</p>
+<h2 id="nombreVendedor">
     Cargando...
   </h2>
 
@@ -748,6 +749,7 @@ async function cargarDetalle() {
   }
 
   cargandoDetalleSEC=true;
+  document.getElementById("estadoDetalleSEC").textContent="Cargando detalle del vendedor…";
   try {
     const [
       respuestaDetalle,
@@ -755,15 +757,15 @@ async function cargarDetalle() {
       respuestaClientesHoy
     ] = await Promise.all([
       fetch(
-        `${API}/dashboard/vendedores/${vendedorId}`
+        `${API}/dashboard/vendedores/${vendedorId}`,{signal:AbortSignal.timeout(20000)}
       ),
 
       fetch(
-        `${API}/gps-logs/vendedor/${vendedorId}/hoy`
+        `${API}/gps-logs/vendedor/${vendedorId}/hoy`,{signal:AbortSignal.timeout(20000)}
       ),
 
       fetch(
-        `${API}/clientes/vendedor/${vendedorId}/hoy`
+        `${API}/clientes/vendedor/${vendedorId}/hoy`,{signal:AbortSignal.timeout(20000)}
       )
     ]);
 
@@ -913,6 +915,7 @@ async function cargarDetalle() {
           : ""
       );
 
+    document.getElementById("estadoDetalleSEC").textContent="Detalle actualizado.";
     renderizarResumen(datos.resumen);
 
     if (datos.ultimo_gps) {
@@ -968,6 +971,7 @@ async function cargarDetalle() {
     );
 
   } catch (error) {
+    document.getElementById("estadoDetalleSEC").textContent=error.name==="TimeoutError"?"SEC está demorando. Se volverá a intentar automáticamente; podés volver al dashboard mientras tanto.":"No se pudo cargar el detalle. "+error.message;
     console.error(
       "Error cargando detalle:",
       error
@@ -1604,6 +1608,7 @@ setInterval(
 
 </body>
 </html>
+
 
 
 

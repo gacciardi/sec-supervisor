@@ -1,11 +1,25 @@
 'use strict';
 document.documentElement.style.visibility='hidden';
+let secCargaPendiente=true,secCargaError='';
+function secMostrarCarga(){
+ if(!secCargaPendiente||!document.body)return;
+ let panel=document.getElementById('sec-carga-acceso');
+ if(!panel){panel=document.createElement('section');panel.id='sec-carga-acceso';panel.setAttribute('role','status');panel.setAttribute('aria-live','polite');panel.style.cssText='visibility:visible;position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#f4f6fa;color:#102b46;font:16px system-ui;padding:24px;text-align:center';document.body.appendChild(panel);}
+ panel.replaceChildren();const titulo=document.createElement('h1'),texto=document.createElement('p');titulo.textContent=secCargaError?'No se pudo abrir esta pantalla':'Abriendo SEC…';texto.textContent=secCargaError||'Verificando el acceso a tu empresa. La información se mostrará en cuanto termine la consulta.';panel.append(titulo,texto);
+ if(secCargaError){const boton=document.createElement('button');boton.type='button';boton.textContent='Reintentar';boton.style.cssText='padding:12px 20px;border:0;border-radius:8px;background:#163759;color:white;font:inherit;cursor:pointer';boton.addEventListener('click',()=>location.reload());const inicio=document.createElement('a');inicio.href='index.html';inicio.textContent='Volver al inicio de SEC';panel.append(boton,inicio);}
+}
+if(document.readyState==='loading'){
+ const inicioCarga=new MutationObserver(()=>{if(document.body){inicioCarga.disconnect();secMostrarCarga();}});inicioCarga.observe(document.documentElement,{childList:true,subtree:true});
+ document.addEventListener('DOMContentLoaded',secMostrarCarga,{once:true});
+}else secMostrarCarga();
+
 const secFetchEmpresaOriginal=window.fetch.bind(window);
 const secOrigenSector=new URLSearchParams(location.search).get('origen_sector')||'';
 const secDestinosComerciales={'produccion.html':'produccion','auditoria.html':'auditoria','usuarios.html':'usuarios','clientes.html':'clientes','canales.html':'clientes','mapa.html':'mapa','visitas.html':'visitas','cobertura.html':'cobertura','biblioteca-fotos.html':'fotos','plan-trabajo.html':'plan','gestion-ejecucion.html':'ejecucion','dashboard-vendedores.html':'vendedores','vendedor-detalle.html':'vendedores','importar-clientes.html':'importar-clientes','clientes-listado.html':'clientes','historial-coordenadas.html':'coordenadas','recrear-recorrido.html':'recorrido','pendientes.html':'pendientes','configuracion-rutas.html':'rutas-comercial','reemplazos-ruta.html':'reemplazos','supervisor.html':'supervisor','trade-marketing.html':'trade','alertas.html':'alertas-comercial'};
 const secDestinoComercial=secDestinosComerciales[location.pathname.split('/').pop()]||'';
 function secHeadersEmpresa(){const h=new Headers();h.set('Authorization','Bearer '+(sessionStorage.getItem('sec-unificado-token')||sessionStorage.getItem('sec-distribucion-token')||''));if(sessionStorage.getItem('sec-master-global')==='1'&&sessionStorage.getItem('sec-master-empresa'))h.set('X-SEC-Empresa',sessionStorage.getItem('sec-master-empresa'));if(secOrigenSector)h.set('X-SEC-Sector',secOrigenSector);if(secDestinoComercial)h.set('X-SEC-Tarjeta',secDestinoComercial);return h;}
-const secEmpresaPreparada=(async()=>{try{const qs=new URLSearchParams({destino:secDestinoComercial});if(secOrigenSector)qs.set('sector_id',secOrigenSector);const r=await secFetchEmpresaOriginal('https://sec-backend-gg4j.onrender.com/distribucion/acceso/contexto-comercial?'+qs,{headers:secHeadersEmpresa()}),d=await r.json();if(!r.ok)throw Error(d.error||'No se pudo verificar la empresa');window.secEmpresaComercial=d.empresa;document.documentElement.style.visibility='visible';return d.empresa;}catch(e){location.replace('index.html');throw e;}})();
+const secEmpresaPreparada=(async()=>{try{const qs=new URLSearchParams({destino:secDestinoComercial});if(secOrigenSector)qs.set('sector_id',secOrigenSector);const r=await secFetchEmpresaOriginal('https://sec-backend-gg4j.onrender.com/distribucion/acceso/contexto-comercial?'+qs,{headers:secHeadersEmpresa(),signal:AbortSignal.timeout(15000)}),d=await r.json();if(!r.ok)throw Object.assign(Error(d.error||'No se pudo verificar la empresa'),{status:r.status});window.secEmpresaComercial=d.empresa;secCargaPendiente=false;document.getElementById('sec-carga-acceso')?.remove();document.documentElement.style.visibility='visible';return d.empresa;}catch(e){if(e.status===401||e.status===403)location.replace('index.html');else{secCargaError=e.name==='TimeoutError'?'SEC está demorando en verificar el acceso. Podés reintentar sin cerrar tu sesión.':'No se pudo verificar el acceso en este momento. Revisá la conexión y presioná Reintentar.';secMostrarCarga();}throw e;}})();
+secEmpresaPreparada.catch(()=>{});
 window.fetch=async(input,options={})=>{let u;try{u=new URL(typeof input==='string'||input instanceof URL?input:input.url,location.href);}catch{return secFetchEmpresaOriginal(input,options);}if(u.origin!=='https://sec-backend-gg4j.onrender.com')return secFetchEmpresaOriginal(input,options);await secEmpresaPreparada;const h=new Headers(input instanceof Request?input.headers:undefined);new Headers(options.headers).forEach((v,k)=>h.set(k,v));secHeadersEmpresa().forEach((v,k)=>h.set(k,v));return secFetchEmpresaOriginal(input,{...options,headers:h});};
 function prepararRegresoComercialSEC(){
  const destino=secOrigenSector?'sector.html?id='+encodeURIComponent(secOrigenSector):'comercial.html',texto=secOrigenSector?'Volver al menú del sector':'Volver al menú de Comercial';
@@ -17,5 +31,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 // Mantener el sector en los enlaces secundarios, incluidas las filas creadas después de cargar.
 document.addEventListener('click',e=>{if(!secOrigenSector)return;const a=e.target.closest?.('a[href]');if(!a)return;let u;try{u=new URL(a.href,location.href);}catch{return;}if(u.origin===location.origin&&u.pathname.endsWith('.html')&&!a.hasAttribute('data-inicio-sec')){u.searchParams.set('origen_sector',secOrigenSector);a.href=u.href;}},true);
+
 
 
